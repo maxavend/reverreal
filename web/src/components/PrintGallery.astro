@@ -1,0 +1,94 @@
+---
+const prints = [
+  {
+    image: "faro", name: "Faro al atardecer",
+    alt: "Un faro sobre el acantilado, con el cielo anaranjado y el mar en calma.",
+    prompt: "Ilustración de un faro sobre un acantilado al atardecer, gouache, colores cálidos y mar en calma.",
+  },
+  {
+    image: "helecho", name: "Brote de helecho",
+    alt: "Un helecho verde enrollado, cubierto de gotas de rocío.",
+    prompt: "Fotografía macro de un brote de helecho desenrollándose, con gotas de rocío y fondo verde desenfocado.",
+  },
+  {
+    image: "valparaiso", name: "Cerros de Valparaíso",
+    alt: "Ilustración de casas de colores en los cerros de Valparaíso.",
+    prompt: "Casas de colores en los cerros de Valparaíso, con un ascensor antiguo y el mar al fondo. Ilustración plana.",
+  },
+];
+---
+<fieldset class="prints">
+  <legend class="sr-only">Elige una imagen para leer su descripción original</legend>
+  {prints.map((print, i) => (
+    <input class="sr-only" type="radio" name="obra" id={print.image} aria-describedby={print.image + "-prompt"} checked={i === 0} />
+  ))}
+  <div class="print-strip">
+    {prints.map((print, i) => (
+      <label for={print.image} class="print" title={print.name}>
+        <img src={'/assets/' + print.image + '.webp'} alt={print.alt} fetchpriority={i === 0 ? "high" : "auto"} />
+        <span class="sr-only">{print.name}</span>
+      </label>
+    ))}
+  </div>
+  <div class="print-notes">
+    {prints.map((print, i) => (
+      <div class="print-note">
+        <div class="print-title"><strong>{print.name}</strong><span>{i + 1} / {prints.length}</span></div>
+        <p id={print.image + "-prompt"}>«{print.prompt}»</p>
+      </div>
+    ))}
+  </div>
+  <button class="next-print" type="button" aria-label="Ver la imagen siguiente" hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M4 12h15m-6-6 6 6-6 6"/>
+    </svg>
+  </button>
+</fieldset>
+
+<script>
+  for (const gallery of document.querySelectorAll<HTMLFieldSetElement>(".prints")) {
+    const radios = [...gallery.querySelectorAll<HTMLInputElement>("input[type=radio]")];
+    const next = gallery.querySelector<HTMLButtonElement>(".next-print")!;
+    next.hidden = false;
+    next.addEventListener("click", () => {
+      const index = radios.findIndex(radio => radio.checked);
+      const selected = radios[(index + 1) % radios.length];
+      selected.checked = true;
+      selected.focus({ preventScroll: true });
+    });
+  }
+</script>
+
+<style>
+  .prints { position: relative; min-width: 0; margin: 0; padding: 0; border: 0; --strip-height: clamp(20rem, 31vw, 29rem); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .print-strip { display: flex; gap: clamp(4px, .6vw, 9px); height: var(--strip-height); }
+  .print { flex: 1 1 0; min-width: 0; overflow: hidden; cursor: pointer; }
+  .print img { width: 100%; height: 100%; object-fit: cover; }
+  .print:first-child img { object-position: 39% 48%; }
+  #faro:checked ~ .print-strip label:nth-child(1),
+  #helecho:checked ~ .print-strip label:nth-child(2),
+  #valparaiso:checked ~ .print-strip label:nth-child(3) { flex-grow: 5.4; }
+  #faro:focus-visible ~ .print-strip label:nth-child(1),
+  #helecho:focus-visible ~ .print-strip label:nth-child(2),
+  #valparaiso:focus-visible ~ .print-strip label:nth-child(3) { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .print-notes { padding-block: 1rem 0; min-height: 7.5rem; }
+  .print-note { display: none; }
+  #faro:checked ~ .print-notes > :nth-child(1),
+  #helecho:checked ~ .print-notes > :nth-child(2),
+  #valparaiso:checked ~ .print-notes > :nth-child(3) { display: block; }
+  .print-title { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+  .print-title strong { font-size: 1.15rem; font-weight: 500; }
+  .print-title span { color: var(--muted); font-size: .86rem; font-variant-numeric: tabular-nums; }
+  .prints:has(.next-print:not([hidden])) .print-title { padding-right: 3.3rem; }
+  .next-print:not([hidden]) { position: absolute; right: 0; top: calc(var(--strip-height) + .4rem); display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line); border-radius: 50%; color: var(--ink); background: var(--paper); cursor: pointer; }
+  .next-print:hover { border-color: var(--ink); }
+  .print-note p { max-width: 55ch; margin-top: .35rem; color: var(--muted); font-size: .98rem; line-height: 1.4; }
+  @media (prefers-reduced-motion: no-preference) {
+    .print { transition: flex-grow 400ms cubic-bezier(.2,.7,.2,1); }
+  }
+  @media (max-width: 51.99rem) {
+    .prints { --strip-height: clamp(17rem, 74vw, 29rem); }
+    .print-notes { min-height: 6.5rem; }
+  }
+</style>

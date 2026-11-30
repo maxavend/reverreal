@@ -1,0 +1,90 @@
+name: ImageStudio
+options:
+  deploymentTarget:
+    macOS: "27.0"
+  developmentLanguage: es
+  createIntermediateGroups: true
+  fileTypes:
+    icon:
+      file: true
+      buildPhase: resources
+packages:
+  DrawThingsSwift:
+    url: https://github.com/euphoriacyberware-ai/DrawThings-Swift.git
+    revision: 3f7523799d53fc6ec4684273f3d3fe651f87aa63
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  ImageStudio:
+    type: application
+    platform: macOS
+    productName: Reverreal
+    sources:
+      - ImageStudio
+      - Design/Reverreal.icon
+    dependencies:
+      - package: DrawThingsSwift
+        product: DrawThingsClient
+    postBuildScripts:
+      - name: Embed and sign local inference
+        script: '"$SRCROOT/Scripts/embed-runtime.sh"'
+        basedOnDependencyAnalysis: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: cl.maxavend.ImageStudio
+        PRODUCT_NAME: Reverreal
+        PRODUCT_MODULE_NAME: ImageStudio
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "11"
+        ASSETCATALOG_COMPILER_APPICON_NAME: Reverreal
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_APP_SANDBOX: YES
+        CODE_SIGN_ENTITLEMENTS: ImageStudio/App/ImageStudio.entitlements
+        INFOPLIST_KEY_CFBundleDisplayName: Reverreal
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.graphics-design
+  ImageStudioTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - Tests/Unit
+    dependencies:
+      - target: ImageStudio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: cl.maxavend.ImageStudioTests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Reverreal.app/Contents/MacOS/Reverreal"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+  ImageStudioUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - Tests/UI
+    dependencies:
+      - target: ImageStudio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: cl.maxavend.ImageStudioUITests
+        TEST_TARGET_NAME: ImageStudio
+schemes:
+  ImageStudio:
+    build:
+      targets:
+        ImageStudio: all
+        ImageStudioTests: [test]
+    test:
+      targets:
+        - ImageStudioTests
+  ImageStudioUI:
+    build:
+      targets:
+        ImageStudio: all
+        ImageStudioUITests: [test]
+    test:
+      targets:
+        - ImageStudioUITests

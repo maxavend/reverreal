@@ -1,0 +1,31 @@
+{
+  "fill": {
+    "solid": "srgb:0.96471,0.94510,0.91373,1.00000"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": false,
+          "image-name": "Monograma.svg",
+          "name": "R con paisaje"
+        }
+      ],
+      "name": "Monograma",
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

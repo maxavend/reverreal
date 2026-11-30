@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 -17 426 426" role="img" aria-labelledby="titulo">
+  <title id="titulo">Reverreal · Horizonte a una tinta</title>
+  <rect x="20" y="-17" width="426" height="426" rx="88" fill="#f7f4ec"/>
+  <g id="monograma">
+    <path id="silueta-y-valle" fill="#242424" d="M74 174 C100 166 119 143 138 139 C158 136 183 162 209 169 C241 179 286 156 320 122 C318 75 285 52 231 52 H152 V109 C121 113 99 136 74 144 V67 C74 47 65 38 40 35 V32 H247 C331 32 382 67 382 121 C382 175 342 209 271 214 C298 222 316 246 339 278 C368 319 391 349 428 355 V358 H366 C337 358 322 341 306 317 L265 258 C246 231 228 216 200 216 H152 V309 C152 338 161 350 191 355 V358 H38 V355 C65 350 74 339 74 312 Z" />
+    <circle id="sol" cx="218" cy="119" r="15" fill="#242424" />
+  </g>
+</svg>

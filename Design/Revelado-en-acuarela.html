@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revelado en acuarela · Reverreal</title>
+<style>
+* { box-sizing: border-box }
+body {
+  --paper: #242424; --ink: #f6f1e9; --muted: #b7afa3; --edge: #918a80;
+  --accent: #e7ceaa; --surface: #302f2d;
+  margin: 0; background: var(--paper); color: var(--ink); color-scheme: dark;
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+}
+body:has(#light:checked) {
+  --paper: #f6f1e9; --ink: #242424; --muted: #645e56; --edge: #c4bdb2;
+  --accent: #785021; --surface: #eee8de; color-scheme: light;
+}
+main { width: min(840px, 100%); margin: auto; padding: clamp(24px, 6vw, 76px) clamp(20px, 4vw, 48px) }
+header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px }
+h1, p { margin: 0 }
+h1 { font-size: clamp(26px, 3.4vw, 38px); font-weight: 560; letter-spacing: -.04em }
+fieldset { display: flex; gap: 2px; border: 1px solid var(--edge); border-radius: 9px; margin: 0; padding: 3px }
+fieldset label { position: relative; padding: 4px 10px; border-radius: 5px; cursor: pointer; color: var(--muted); font-size: 13px }
+fieldset label:has(:checked) { background: var(--surface); color: var(--ink) }
+fieldset label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px }
+.sr, fieldset input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
+.controls { display: flex; gap: 8px; margin-block-start: 26px }
+figure { width: min(100%, 322.5px); margin: 22px 0 0 }
+video { display: block; width: 100%; aspect-ratio: 3 / 4 }
+figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 8px; font-size: 15px; font-weight: 500 }
+.status { text-align: end }
+b, time { font-variant-numeric: tabular-nums; white-space: nowrap }
+b { color: var(--accent); margin-inline-start: 4px }
+time { color: var(--muted); font-size: 14px }
+button { padding: 7px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--edge); border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+button:disabled { opacity: .5; cursor: default }
+</style>
+<main>
+  <header>
+    <h1>Revelado en acuarela</h1>
+    <fieldset><legend class="sr">Apariencia</legend>
+      <label><input type="radio" name="theme" checked>Oscuro</label>
+      <label><input type="radio" name="theme" id="light">Claro</label>
+    </fieldset>
+  </header>
+  <figure>
+    <video id="wash" playsinline preload="auto" muted aria-label="Revelado progresivo de una medusa en acuarela"></video>
+    <figcaption><time datetime="PT0S">0 s</time><span class="status"><span id="phase">Preparando la imagen</span> <b></b></span></figcaption>
+  </figure>
+  <div class="controls"><button id="play" disabled>Reproducir</button><button id="restart" disabled>Desde el inicio</button></div>
+</main>
+<script>
+const video = document.querySelector("#wash");
+const play = document.querySelector("#play");
+const restart = document.querySelector("#restart");
+const light = document.querySelector("#light");
+const time = document.querySelector("time");
+const label = document.querySelector("#phase");
+const percent = document.querySelector(".status b");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+function update() {
+  const t = video.currentTime;
+  time.textContent = Math.floor(t) + " s";
+  time.dateTime = "PT" + Math.floor(t) + "S";
+  const sampling = t >= 2.6 && t < 10.9;
+  const steps = Math.min(16, Math.max(0, Math.floor((t - 2.6) / .48)));
+  label.textContent = t < 2.6 ? "Preparando la imagen" : sampling ? "Creando la imagen" :
+    t < 13.7 ? "Revelando la imagen" : "Imagen lista";
+  percent.textContent = sampling ? Math.round(100 * steps / 16) + " %" : "";
+  play.textContent = video.ended ? "Repetir" : video.paused ? "Reproducir" : "Pausar";
+}
+function start() {
+  video.play().catch(update);
+}
+function loadTheme(position, playing) {
+  play.disabled = restart.disabled = true;
+  video.onloadedmetadata = () => {
+    play.disabled = restart.disabled = false;
+    video.currentTime = Math.min(position, video.duration);
+    if (playing) start();
+    update();
+  };
+  video.src = "../Capturas/Acuarela-Metal/" + (light.checked ? "light" : "dark") + ".mp4";
+}
+document.querySelectorAll('input[name="theme"]').forEach(input => {
+  input.onchange = () => loadTheme(video.currentTime, !video.paused);
+});
+play.onclick = () => video.paused ? start() : video.pause();
+restart.onclick = () => { video.currentTime = 0; start(); };
+for (const event of ["timeupdate", "pause", "play", "ended", "seeked"]) video.addEventListener(event, update);
+reduced.addEventListener("change", () => { if (reduced.matches) video.pause(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) video.pause(); });
+video.onerror = () => { label.textContent = "Vista previa no disponible"; percent.textContent = ""; };
+loadTheme(reduced.matches ? 7 : 0, !reduced.matches && !document.hidden);
+</script>
+</html>

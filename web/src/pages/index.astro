@@ -1,0 +1,201 @@
+---
+import PrintGallery from "../components/PrintGallery.astro";
+import ImagePreview from "../components/ImagePreview.jsx";
+import outfitUrl from "../assets/outfit.woff2?url";
+import "../styles/global.css";
+import "../styles/motion.css";
+
+const release = "https://github.com/maxavend/reverreal/releases";
+const tag = "v0.1.0-preview.1";
+const download = release + "/download/" + tag + "/Reverreal-macOS-arm64.zip";
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4ec">
+  <meta name="description" content="Reverreal es un estudio de imágenes para Mac. Crea y edita en un chat con un modelo que se ejecuta en tu propio equipo.">
+  <meta property="og:title" content="Reverreal · Estudio de imágenes para Mac">
+  <meta property="og:description" content="Crea y edita imágenes conversando, con un modelo que se ejecuta en tu Mac.">
+  <meta property="og:image" content={new URL("/assets/compartir.jpg", Astro.site).href}>
+  <meta property="og:image:alt" content="Reverreal, con un faro pintado, un helecho y los cerros de Valparaíso.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content={Astro.site.href}>
+  <title>Reverreal · Estudio de imágenes para Mac</title>
+  <link rel="canonical" href={Astro.site.href}>
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/reverreal-horizonte.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <link rel="preload" href={outfitUrl} as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Ir al contenido</a>
+  <header class="site-header" id="inicio">
+    <div class="shell header-layout">
+      <a class="brand" href="#inicio">
+        <img class="wordmark" src="/assets/reverreal.svg" width="151" height="27" alt="Reverreal">
+      </a>
+      <nav class="site-nav" aria-label="Navegación principal">
+        <a class="nav-work" href="#flujo">Cómo funciona</a>
+        <a class="nav-work" href="#estudio">El estudio</a>
+        <a class="nav-availability" href="#instalar">Cómo instalar</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="shell hero-layout">
+        <div class="hero-copy">
+          <h1 id="hero-title">Escribe lo que <em>imaginas.</em></h1>
+          <p class="hero-lead">Crea imágenes y edítalas en el mismo chat. Reverreal dibuja con el chip de tu Mac, incluso sin conexión después de descargar el modelo.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href={download}>Descargar <span aria-hidden="true">↓</span></a>
+            <a class="install-link" href="#instalar">Cómo instalar</a>
+          </div>
+          <p class="release-meta">Apple silicon · macOS 27+</p>
+        </div>
+        <PrintGallery />
+      </div>
+    </section>
+
+    <section class="workflow" id="flujo" aria-labelledby="workflow-title">
+      <div class="shell">
+        <div class="section-intro">
+          <h2 id="workflow-title">Una conversación, varias versiones.</h2>
+          <p>Parte de una descripción y escribe qué quieres cambiar. Cada edición conserva la imagen que usaste como referencia.</p>
+        </div>
+        <ol class="workflow-images" aria-label="Tres pasos de una edición real">
+          <li data-reveal>
+            <a class="workflow-photo media-link" href="./assets/taza-1.webp" data-preview aria-label="Ampliar la imagen de la taza verde">
+              <img src="./assets/taza-1.webp" width="768" height="576" loading="lazy" alt="Taza verde salvia sobre una mesa de madera, junto a una ventana.">
+            </a>
+            <p class="step-name">Crea una imagen</p>
+            <p class="step-prompt">«Una taza de cerámica esmaltada en verde salvia sobre una mesa de roble, con luz suave de mañana desde una ventana»</p>
+          </li>
+          <li data-reveal>
+            <a class="workflow-photo media-link" href="./assets/taza-2.webp" data-preview aria-label="Ampliar la imagen de la taza azul">
+              <img src="./assets/taza-2.webp" width="768" height="576" loading="lazy" alt="La misma taza con el esmalte cambiado a azul cobalto.">
+            </a>
+            <p class="step-name">Pide un cambio</p>
+            <p class="step-prompt">«Cambia el esmalte de la taza a azul cobalto»</p>
+          </li>
+          <li data-reveal>
+            <a class="workflow-photo media-link" href="./assets/taza-3.webp" data-preview aria-label="Ampliar la imagen de la taza y el croissant">
+              <img src="./assets/taza-3.webp" width="768" height="576" loading="lazy" alt="La taza azul acompañada de un croissant servido en un plato.">
+            </a>
+            <p class="step-name">Sigue desde esa versión</p>
+            <p class="step-prompt">«Agrega un plato pequeño con un croissant junto a la taza»</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="film" aria-labelledby="film-title">
+      <div class="shell film-layout">
+        <video controls playsinline preload="none" width="648" height="864" poster="/assets/revelado.webp" aria-label="Demostración sin audio del revelado de una imagen submarina">
+          <source src="/assets/revelado.mp4" type="video/mp4">
+        </video>
+        <div>
+          <h2 id="film-title">Así aparece una imagen.</h2>
+          <p>Las primeras muestras del modelo se ven como manchas de color. A medida que avanza la generación, la forma aparece entre los puntos hasta que puedes ver cada detalle.</p>
+          <a class="text-link" href="/assets/crear.webp" data-preview aria-label="Ver la ventana de Reverreal">
+            <img src="/assets/crear-800.webp" width="1600" height="1000" alt="Ventana de Reverreal con un faro generado en el chat." hidden>
+            Ver la ventana de Reverreal
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="studio" id="estudio" aria-labelledby="studio-title">
+      <div class="shell">
+        <div class="section-intro">
+          <h2 id="studio-title">El estudio está en tu&nbsp;Mac.</h2>
+          <p>La generación usa el chip de tu equipo. Después de descargar un modelo, puedes crear y editar sin conexión. Tus conversaciones y resultados se guardan en una biblioteca local.</p>
+        </div>
+        <div class="studio-gallery">
+          <article data-reveal>
+            <a class="studio-window media-link" href="./assets/galeria.webp" data-preview aria-label="Ampliar la captura de la galería">
+              <img src="./assets/galeria.webp" width="1440" height="900" loading="lazy" alt="Galería de Reverreal con seis imágenes, incluidas las tres versiones de la taza.">
+            </a>
+            <h3>Vuelve a cualquier versión</h3>
+            <p>Encuentra tus imágenes en la galería, vuelve a usarlas para editar o exporta el resultado en PNG o JPEG.</p>
+          </article>
+          <article data-reveal>
+            <a class="studio-window media-link" href="./assets/modelos.webp" data-preview aria-label="Ampliar la captura del gestor de modelos">
+              <img src="./assets/modelos.webp" width="1440" height="900" loading="lazy" alt="Gestor de modelos con las variantes Equilibrado y Ligero de FLUX.3 Klein.">
+            </a>
+            <h3>Elige el modelo para tu Mac</h3>
+            <p>Usa FLUX.3 Klein para crear y editar. También puedes buscar modelos compatibles de Stable Diffusion en Hugging Face para crear imágenes a partir de texto.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="availability" id="disponibilidad" aria-labelledby="availability-title">
+      <div class="shell availability-layout" id="instalar">
+        <div class="availability-copy">
+          <img class="install-icon" src="/assets/reverreal-macos.png" width="72" height="72" alt="" loading="lazy">
+          <h2 id="availability-title">Instala Reverreal.</h2>
+          <p>Descarga el ZIP, ábrelo en Finder y arrastra Reverreal a Aplicaciones.</p>
+          <a class="button button-primary" href={download}>Descargar <span aria-hidden="true">↓</span></a>
+          <p class="install-note">Esta versión aún no está notarizada por Apple. Si macOS bloquea la primera apertura, ve a <strong>Configuración del Sistema → Privacidad y seguridad</strong> y elige <strong>Abrir de todos modos</strong> para Reverreal.</p>
+        </div>
+        <dl class="requirements">
+          <div>
+            <dt>Equipo</dt>
+            <dd>Mac con Apple silicon</dd>
+          </div>
+          <div>
+            <dt>Sistema</dt>
+            <dd>macOS 27 o posterior</dd>
+          </div>
+          <div>
+            <dt>Aplicación</dt>
+            <dd>49,4 MB en formato ZIP.</dd>
+          </div>
+          <div>
+            <dt>Primer uso</dt>
+            <dd>En la app, pulsa Descargar modelo. Equilibrado necesita 6,35 GB de descarga.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-layout">
+      <a class="brand" href="#inicio">
+        <img class="wordmark" src="/assets/reverreal.svg" width="151" height="27" alt="Reverreal">
+      </a>
+      <a class="footer-credit" href="https://www.maxavend.com/proyectos/reverreal">Caso de diseño</a>
+      <a class="footer-credit" href="https://www.maxavend.com/">Creado por Max Avendaño</a>
+    </div>
+  </footer>
+
+  <ImagePreview client:load />
+  <script>
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+
+    if (motion.matches && "IntersectionObserver" in window) {
+      const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+
+          entry.target.setAttribute("data-reveal", "visible");
+          observer.unobserve(entry.target);
+        }
+      }, { rootMargin: "0px 0px -48px 0px" });
+
+      for (const item of document.querySelectorAll("[data-reveal]")) {
+        if (item.getBoundingClientRect().top < window.innerHeight) continue;
+
+        item.setAttribute("data-reveal", "pending");
+        observer.observe(item);
+      }
+    }
+  </script>
+</body>
+</html>

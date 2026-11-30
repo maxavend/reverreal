@@ -1,0 +1,23 @@
+{
+  "name": "reverreal-web",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "deploy": "npm run build && wrangler deploy --profile maxavend-domain"
+  },
+  "dependencies": {
+    "@astrojs/react": "^7.0.0",
+    "astro": "7.4.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "wrangler": "4.156.2"
+  }
+}

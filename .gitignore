@@ -1,0 +1,9 @@
+/ImageStudio.xcodeproj/
+/.build/
+/DerivedData/
+*.xcresult
+.DS_Store
+/web/.astro/
+/web/.wrangler/
+/web/dist/
+/web/node_modules/

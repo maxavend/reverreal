@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1344" height="880" viewBox="0 0 1344 880" role="img" aria-labelledby="title description">
+  <title id="title">Construcción del icono de Reverreal</title>
+  <desc id="description">Cuatro formas en una retícula de dos por dos. Cada módulo mide 246 píxeles y la separación entre módulos es de 32 píxeles.</desc>
+  <rect width="1344" height="880" fill="#F6F1E9"/>
+  <g fill="#242424" font-family="Helvetica, Arial, sans-serif">
+    <text x="64" y="83" font-size="38" font-weight="700">Reverreal</text>
+    <text x="64" y="115" font-size="18" fill="#645E56">Construcción del icono</text>
+    <text x="685" y="112" font-size="18" text-anchor="end" fill="#645E56">Lienzo 1024 × 1024 px</text>
+    <path d="M64 144H1280" fill="none" stroke="#C4BDB2"/>
+    <g transform="translate(64 171) scale(.607421875)">
+      <rect width="1024" height="1024" fill="none" stroke="#C4BDB2" stroke-width="1.5"/>
+      <path fill="#E7CEAA" d="M243 0h2v1024h-2z M489 0h2v1024h-2z M521 0h2v1024h-2z M767 0h2v1024h-2z
+        M0 243h1024v2H0z M0 489h1024v2H0z M0 521h1024v2H0z M0 767h1024v2H0z"/>
+      <g fill="#EEE8DE">
+        <rect x="244" y="244" width="246" height="246"/>
+        <rect x="522" y="244" width="246" height="246"/>
+        <rect x="244" y="522" width="246" height="246"/>
+        <rect x="522" y="522" width="246" height="246"/>
+      </g>
+      <path d="M244 244a246 246 0 0 1 246 246H244Z" fill="#918A80" fill-opacity=".66"/>
+      <circle cx="645" cy="367" r="123" fill="#C69255" fill-opacity=".66"/>
+      <path d="m244 768 246-246v246Z" fill="#918A80" fill-opacity=".66"/>
+      <rect x="522" y="522" width="246" height="246" fill="#918A80" fill-opacity=".66"/>
+    </g>
+    <text x="64" y="823" font-size="18" fill="#645E56">Retícula de 2 × 2</text>
+    <g transform="translate(824 192) scale(.375)">
+      <rect width="1024" height="1024" rx="232" fill="#242424"/>
+      <path fill="#F6F1E9" d="M244 244a246 246 0 0 1 246 246H244Z"/>
+      <circle fill="#C69255" cx="645" cy="367" r="123"/>
+      <path fill="#F6F1E9" d="m244 768 246-246v246Z"/>
+      <rect fill="#F6F1E9" x="522" y="522" width="246" height="246"/>
+    </g>
+    <g font-size="16" fill="#645E56">
+      <text x="824" y="628">Caja de las cuatro formas</text>
+      <text x="1208" y="628" text-anchor="end">524 × 524 px</text>
+      <text x="824" y="661">Módulo</text>
+      <text x="1208" y="661" text-anchor="end">246 × 246 px</text>
+      <text x="824" y="694">Separación entre módulos</text>
+      <text x="1208" y="694" text-anchor="end">32 px</text>
+      <text x="824" y="727">Radio del círculo</text>
+      <text x="1208" y="727" text-anchor="end">123 px</text>
+    </g>
+    <g font-size="14" fill="#645E56">
+      <rect x="824" y="771" width="24" height="24" rx="4" fill="#242424"/>
+      <text x="855" y="788">#242424</text>
+      <rect x="951" y="771" width="24" height="24" rx="4" fill="#F6F1E9" stroke="#C4BDB2"/>
+      <text x="982" y="788">#F6F1E9</text>
+      <rect x="1078" y="771" width="24" height="24" rx="4" fill="#C69255"/>
+      <text x="1109" y="788">#C69255</text>
+    </g>
+  </g>
+</svg>

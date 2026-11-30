@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "reverreal-web",
+  "account_id": "1246b3f2e7523d5a7907a11334cf0383",
+  "compatibility_date": "2026-11-20",
+  "assets": { "directory": "./dist" },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "reverreal.maxavend.com", "custom_domain": true }]
+}

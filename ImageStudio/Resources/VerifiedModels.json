@@ -1,0 +1,103 @@
+[
+  {
+    "name": "FLUX.3 [klein] 5.6B (4-bit S)",
+    "version": "flux3_5b",
+    "autoencoder": "flux_2_vae_f16.ckpt",
+    "prefix": "",
+    "modifier": "kontext",
+    "default_scale": 16,
+    "hires_fix_scale": 24,
+    "file": "flux_3_klein_i4x.ckpt",
+    "upcast_attention": false,
+    "text_encoder": "qwen_3_vl_4b_instruct_i8x.ckpt",
+    "high_precision_autoencoder": false,
+    "objective": {
+      "u": {
+        "condition_scale": 1000
+      }
+    }
+  },
+  {
+    "name": "FLUX.2 [klein] 4B (Exact)",
+    "version": "flux2_4b",
+    "autoencoder": "flux_2_vae_f16.ckpt",
+    "prefix": "",
+    "modifier": "kontext",
+    "default_scale": 16,
+    "hires_fix_scale": 32,
+    "file": "flux_2_klein_4b_f16.ckpt",
+    "text_encoder": "qwen_3_4b_f16.ckpt",
+    "objective": {
+      "u": {
+        "condition_scale": 1000
+      }
+    },
+    "padded_text_encoding_length": 512
+  },
+  {
+    "name": "Z Image Turbo 1.0 (Exact)",
+    "version": "z_image",
+    "autoencoder": "flux_1_vae_f16.ckpt",
+    "prefix": "",
+    "default_scale": 16,
+    "hires_fix_scale": 24,
+    "file": "z_image_turbo_1.0_f16.ckpt",
+    "text_encoder": "qwen_3_vl_4b_instruct_f16.ckpt",
+    "objective": {
+      "u": {
+        "condition_scale": 1000
+      }
+    }
+  },
+  {
+    "name": "SDXL Turbo (8-bit)",
+    "prefix": "",
+    "default_scale": 8,
+    "autoencoder": "sdxl_vae_v1.0_f16.ckpt",
+    "clip_encoder": "clip_vit_l14_f16.ckpt",
+    "text_encoder": "open_clip_vit_bigg14_f16.ckpt",
+    "file": "sd_xl_turbo_q6p_q8p.ckpt",
+    "version": "sdxl_base_v0.9"
+  },
+  {
+    "name": "FLUX.2 [klein] 4B (6-bit)",
+    "file": "flux_2_klein_4b_q6p.ckpt",
+    "version": "flux2_4b",
+    "prefix": "",
+    "default_scale": 16,
+    "text_encoder": "qwen_3_4b_q8p.ckpt",
+    "autoencoder": "flux_2_vae_f16.ckpt",
+    "modifier": "kontext",
+    "objective": {
+      "u": {
+        "condition_scale": 1000
+      }
+    },
+    "padded_text_encoding_length": 512,
+    "hires_fix_scale": 24
+  },
+  {
+    "name": "Z Image Turbo 1.0",
+    "file": "z_image_turbo_1.0_q8p.ckpt",
+    "version": "z_image",
+    "prefix": "",
+    "default_scale": 16,
+    "text_encoder": "qwen_3_vl_4b_instruct_q8p.ckpt",
+    "autoencoder": "flux_1_vae_f16.ckpt",
+    "objective": {
+      "u": {
+        "condition_scale": 1000
+      }
+    }
+  },
+  {
+    "name": "SDXL Base (v1.0)",
+    "file": "sd_xl_base_1.0_f16.ckpt",
+    "version": "sdxl_base_v0.9",
+    "prefix": "",
+    "default_scale": 16,
+    "text_encoder": "open_clip_vit_bigg14_f16.ckpt",
+    "autoencoder": "sdxl_vae_v1.0_f16.ckpt",
+    "clip_encoder": "clip_vit_l14_f16.ckpt"
+  }
+]
