@@ -1,10 +1,12 @@
 # Estado de Reverreal
 
-24 de noviembre de 2026 · macOS 27 · MacBook Air M5 de 16 GB · Xcode 27.2.
+30 de noviembre de 2026 · macOS 27 · MacBook Air M5 de 16 GB · Xcode 27.2.
 
 ## Distribución pública
 
-La [landing de Reverreal](https://reverreal.maxavend.com/) enlaza a la [primera preliminar para Apple silicon](https://github.com/maxavend/reverreal/releases/tag/v0.1.0-preview.1). El ZIP contiene Reverreal 0.1.0 (11) para macOS 27 o posterior y usa firma ad hoc. La guía explica cómo autorizar la primera apertura. La notarización con Developer ID sigue pendiente.
+La [primera preliminar para Apple silicon](https://github.com/maxavend/reverreal/releases/tag/v0.1.0-preview.1) se publicó el 24 de noviembre. Su ZIP contiene Reverreal 0.1.0 (11) para macOS 27 o posterior y usa firma ad hoc. La guía explica cómo autorizar la primera apertura. La notarización con Developer ID sigue pendiente.
+
+La segunda preliminar, Reverreal 0.1.0 (12), habilita el efecto acuarela durante la generación y la edición. Usa partículas si los shaders de acuarela no están disponibles. [Descarga y notas de la segunda preliminar](https://github.com/maxavend/reverreal/releases/tag/v0.1.0-preview.2).
 
 La prueba del 24 de noviembre instaló Equilibrado desde una biblioteca vacía, descargó los tres recursos y verificó sus hashes. El motor generó un PNG de 512 × 512 en 69,83 segundos, emitió 16 eventos de muestreo y recuperó el resultado al reabrir el historial. El recorrido completo tardó 15 min 13 s. La suite general pasó con 27 pruebas aprobadas y seis optativas omitidas. La copia extraída del ZIP abrió con Launch Services.
 

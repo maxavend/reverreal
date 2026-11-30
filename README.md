@@ -2,7 +2,7 @@
 
 Crea y edita imágenes en un chat nativo. Reverreal prepara su modelo, ejecuta la inferencia con Metal y guarda las conversaciones y los resultados en su biblioteca privada.
 
-[Descargar la preliminar para Mac](https://github.com/maxavend/reverreal/releases/download/v0.1.0-preview.1/Reverreal-macOS-arm64.zip) · [Instalación y requisitos](https://reverreal.maxavend.com/#instalar) · [Notas y SHA-256](https://github.com/maxavend/reverreal/releases/tag/v0.1.0-preview.1)
+[Descargar la preliminar para Mac](https://github.com/maxavend/reverreal/releases/download/v0.1.0-preview.2/Reverreal-macOS-arm64.zip) · [Instalación y requisitos](https://reverreal.maxavend.com/#instalar) · [Notas y SHA-256](https://github.com/maxavend/reverreal/releases/tag/v0.1.0-preview.2)
 
 ## Landing de producto
 

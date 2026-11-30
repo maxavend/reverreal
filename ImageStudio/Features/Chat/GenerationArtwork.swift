@@ -20,17 +20,9 @@ struct GenerationArtwork<Actions: View>: View {
     @State private var finishBegan: Date?
     @State private var focused = false
     @State private var sampling = SamplingRamp()
-    #if DEBUG
     @State private var finalWash: CGImage?
-    #endif
 
-    private var usesWatercolor: Bool {
-        #if DEBUG
-        WatercolorPreview.available
-        #else
-        false
-        #endif
-    }
+    private var usesWatercolor: Bool { WatercolorPreview.available }
 
     init(ratio: CGFloat, maximumEdge: CGFloat, url: URL?, prompt: String, startedAt: Date, finishedAt: Date?,
          job: StudioModel.ActiveGeneration?, open: @escaping () -> Void, @ViewBuilder actions: () -> Actions) {
@@ -47,9 +39,7 @@ struct GenerationArtwork<Actions: View>: View {
     }
 
     private var revealDuration: Double {
-        #if DEBUG
         if usesWatercolor { return WatercolorSurface.revealDuration }
-        #endif
         return ParticleField.revealDuration
     }
 
@@ -93,11 +83,7 @@ struct GenerationArtwork<Actions: View>: View {
             if url != nil && ((revealed && loaded) || loadFailed) {
                 completedFooter
             } else {
-                #if DEBUG
                 if usesWatercolor { watercolorStatus } else { status }
-                #else
-                status
-                #endif
             }
         }
         .frame(maxWidth: min(maximumEdge, maximumEdge * ratio), alignment: .leading)
@@ -127,15 +113,11 @@ struct GenerationArtwork<Actions: View>: View {
     private var animate: Bool { !reduceMotion && isVisible && scenePhase == .active }
 
     @ViewBuilder private var workingArtwork: some View {
-        #if DEBUG
         if usesWatercolor {
             WatercolorPreview(preview: job?.preview, final: finalWash, progress: job?.progress, startedAt: startedAt,
                               finishBegan: finishBegan, animates: animate, reduceMotion: reduceMotion)
                 .clipShape(.rect(cornerRadius: StudioMetrics.corner))
         } else { particles }
-        #else
-        particles
-        #endif
     }
 
     private var particles: some View {
@@ -189,7 +171,6 @@ struct GenerationArtwork<Actions: View>: View {
         .accessibilityIdentifier("generationStatus")
     }
 
-    #if DEBUG
     private var watercolorStatus: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             TimelineView(.periodic(from: startedAt, by: 1)) { tick in
@@ -215,7 +196,6 @@ struct GenerationArtwork<Actions: View>: View {
         .accessibilityValue(accessibleProgress)
         .accessibilityIdentifier("generationStatus")
     }
-    #endif
 
     private var status: some View {
         let label = statusLabel
@@ -272,9 +252,7 @@ struct GenerationArtwork<Actions: View>: View {
         guard !revealed else { return }
         guard let image, animate else { finishReveal(); return }
         let now = Date.now
-        #if DEBUG
         if usesWatercolor { finalWash = image }
-        #endif
         if !usesWatercolor && colors.current.isEmpty { colors.transition(to: image, at: now) }
         finishBegan = now
     }
@@ -284,9 +262,7 @@ struct GenerationArtwork<Actions: View>: View {
         focused = true
         finishBegan = nil
         colors = ParticleColors()
-        #if DEBUG
         finalWash = nil
-        #endif
     }
 
 }

@@ -1,11 +1,9 @@
-#if DEBUG
 import MetalKit
 import SwiftUI
 
-/// Opt-in native design preview. The display clock is independent of inference events.
+/// Native watercolor preview. The display clock is independent of inference events.
 struct WatercolorPreview: NSViewRepresentable {
-    static let requested = UserDefaults.standard.bool(forKey: "ReverrealAcuarela")
-    static var available: Bool { requested && WatercolorSurface.pipeline != nil && WatercolorSurface.mixPipeline != nil }
+    static var available: Bool { WatercolorSurface.pipeline != nil && WatercolorSurface.mixPipeline != nil }
 
     var preview: CGImage?
     var final: CGImage?
@@ -274,4 +272,3 @@ fragment half4 watercolor(Vertex v [[stage_in]], constant float4 &motion [[buffe
     return half4(half3(saturate(pigment)*alpha),half(alpha));
 }
 """
-#endif

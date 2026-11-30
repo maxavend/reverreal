@@ -33,14 +33,14 @@ actor StableDiffusionEngine: ImportingImageGenerationEngine, UpscalingImageEngin
                                   steps: 16, guidance: 1, shift: 6.93, sampler: .euler,
                                   communityRecommended: true, requiredFiles: [weights, encoder, vae])
 
-    private static func resources(_ entries: [(String, String, Int64, String)]) -> [ModelResource] {
+    private static func makeResources(_ entries: [(String, String, Int64, String)]) -> [ModelResource] {
         entries.compactMap { file, path, bytes, hash in
             guard let url = URL(string: "https://huggingface.co/\(path)") else { return nil }
             return ModelResource(filename: file, source: url, bytes: bytes, sha256: hash)
         }
     }
 
-    private static let allResources = resources([
+    private static let allResources = makeResources([
         (weights, "leejet/flux-3-image-klein-GGUF/resolve/57dfa91df2284f4985a4107c399d05d12e0f9b63/flux3-image-klein-Q4_K.gguf",
          3_514_023_104, "19ddbfbed61da4bb16ebf169aaf48e9e5db43aba557be1ee537e9f00f586092e"),
         (lighterWeights, "leejet/flux-3-image-klein-GGUF/resolve/57dfa91df2284f4985a4107c399d05d12e0f9b63/flux3-image-klein-Q3_K.gguf",
@@ -51,7 +51,7 @@ actor StableDiffusionEngine: ImportingImageGenerationEngine, UpscalingImageEngin
          336_213_556, "d64f3a68e1cc4f9f4e29b6e0da38a0204fe9a49f2d4053f0ec1fa1ca02f9c4b5")
     ])
 
-    private static let upscalerResources = resources([
+    private static let upscalerResources = makeResources([
         (fastUpscalerWeights, "Phips/4xNomos2_hq_mosr/resolve/f547232980f4a67ffb08bbf71d47f5d355c72a23/4xNomos2_hq_mosr.safetensors",
          8_593_400, "f2ddd71b9734c20eb86d9fbbed5635f51b5c58497ed076a64c74854547fde3a7"),
         (detailUpscalerWeights, "Comfy-Org/SeedVR2/resolve/df48879708206a403d2a61acd55578c2e80fd233/diffusion_models/seedvr2_3b_int8_convrot.safetensors",
