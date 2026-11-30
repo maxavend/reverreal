@@ -179,7 +179,9 @@ struct GenerationArtwork<Actions: View>: View {
             }
             .foregroundStyle(StudioPalette.mutedInk)
             Spacer(minLength: 4)
-            GenerationStatusText(label: statusLabel)
+            Text(statusLabel)
+                .accessibilityValue(accessibleProgress)
+                .accessibilityIdentifier("generationStatus")
                 .multilineTextAlignment(.trailing)
             if let progress = job?.progress, progress.isFinite, !revealed {
                 Text(progress, format: .percent.precision(.fractionLength(0)))
@@ -191,10 +193,6 @@ struct GenerationArtwork<Actions: View>: View {
         .monospacedDigit()
         .foregroundStyle(StudioPalette.ink)
         .frame(maxWidth: min(maximumEdge, maximumEdge * ratio))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(statusLabel)
-        .accessibilityValue(accessibleProgress)
-        .accessibilityIdentifier("generationStatus")
     }
 
     private var status: some View {

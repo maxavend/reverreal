@@ -8,6 +8,8 @@ La [primera preliminar para Apple silicon](https://github.com/maxavend/reverreal
 
 La segunda preliminar, Reverreal 0.1.0 (12), habilita el efecto acuarela durante la generación y la edición. Usa partículas si los shaders de acuarela no están disponibles. [Descarga y notas de la segunda preliminar](https://github.com/maxavend/reverreal/releases/tag/v0.1.0-preview.2).
 
+La tercera preliminar, Reverreal 0.1.0 (13), corrige un cierre al inspeccionar la edición mediante accesibilidad. En el build instalado se verificó una edición de 512 × 512 de principio a fin, incluido el revelado en acuarela y el resultado guardado en el chat. La edición tardó 4 min 27 s. [Descarga y notas de la tercera preliminar](https://github.com/maxavend/reverreal/releases/tag/v0.1.0-preview.3).
+
 La prueba del 24 de noviembre instaló Equilibrado desde una biblioteca vacía, descargó los tres recursos y verificó sus hashes. El motor generó un PNG de 512 × 512 en 69,83 segundos, emitió 16 eventos de muestreo y recuperó el resultado al reabrir el historial. El recorrido completo tardó 15 min 13 s. La suite general pasó con 27 pruebas aprobadas y seis optativas omitidas. La copia extraída del ZIP abrió con Launch Services.
 
 ## Decisión actual

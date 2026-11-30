@@ -178,15 +178,19 @@ struct ComposerView: View {
         return Button {
             if isGenerating { studio.cancel() } else { submit() }
         } label: {
-            Image(systemName: isGenerating ? "stop.fill" : "arrow.up")
-                .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isGenerating)
+            Label {
+                Text(label)
+            } icon: {
+                Image(systemName: isGenerating ? "stop.fill" : "arrow.up")
+                    .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isGenerating)
+            }
+            .labelStyle(.iconOnly)
         }
         .buttonStyle(StudioGlassButton(role: .send))
         .disabled(!(job?.canCancel ?? canSend))
         .keyboardShortcut(isGenerating ? "." : .return, modifiers: .command)
         .help(isGenerating ? "Cancelar generación (⌘.)" : sendHint)
-        .accessibilityLabel(label)
         .accessibilityIdentifier(isGenerating ? "Cancelar generación" : "generate")
     }
 

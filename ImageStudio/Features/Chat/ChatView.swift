@@ -185,7 +185,6 @@ private struct TurnView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
                 .background(StudioPalette.prompt, in: .rect(cornerRadius: StudioMetrics.corner))
-                .accessibilityLabel("Solicitud: \(turn.request.originalPrompt)")
         }
         .containerRelativeFrame(.horizontal, alignment: .trailing) { length, _ in
             min(length * 0.76, StudioMetrics.maximumContentWidth * 0.76)
