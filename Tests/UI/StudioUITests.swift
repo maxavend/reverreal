@@ -61,7 +61,7 @@ final class StudioUITests: XCTestCase {
                 .firstMatch
             XCTAssertTrue(sampling.waitForExistence(timeout: 4))
             attachWindow(window, named: "min-\(appearance)-generando")
-            let result = app.buttons["Ampliar imagen generada"].firstMatch
+            let result = app.buttons["Abrir imagen generada"].firstMatch
             XCTAssertTrue(result.waitForExistence(timeout: 15))
             attachWindow(window, named: "min-\(appearance)-resultado")
             XCTAssertTrue(result.isHittable)
@@ -182,7 +182,7 @@ final class StudioUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 12), .completed)
         app.typeKey(.return, modifierFlags: .command)
 
-        let result = app.buttons["Ampliar imagen generada"].firstMatch
+        let result = app.buttons["Abrir imagen generada"].firstMatch
         XCTAssertTrue(result.waitForExistence(timeout: 180))
         app.terminate()
         app.launch()

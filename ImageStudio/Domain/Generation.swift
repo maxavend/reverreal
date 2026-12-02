@@ -149,10 +149,17 @@ struct ImageReference: Codable, Equatable, Sendable {
     let sourceTurnID: UUID?
 }
 
-/// Enlarging an existing image. `factor` multiplies both sides of the reference.
+/// Enlarging an existing image. For a preset, `factor` applies to the restoration pass.
 struct UpscaleOptions: Codable, Equatable, Sendable {
+    enum Preset: String, Codable, Sendable {
+        case restore4K
+
+        static let restore4KTitle = "Restaurar a 4K"
+    }
+
     var modelID: String
     var factor: Int
+    var preset: Preset? = nil
 
     static func label(factor: Int) -> String { "Ampliar ×\(factor)" }
 }

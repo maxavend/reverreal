@@ -23,6 +23,7 @@ actor StableDiffusionEngine: ImportingImageGenerationEngine, UpscalingImageEngin
     /// 0.55 GB on a 16 GB M5, with the same image and a faster start. Mapped pages are
     /// file-backed, so under pressure macOS drops them instead of swapping.
     static let placementArguments = ["--mmap"]
+    private static let runtimeHardware = HardwareProfile.current
 
     /// The helper prints a line at least once per sampling step or tile. Silence this
     /// long means it is stuck; total time is left open because it grows with the size.
@@ -78,21 +79,26 @@ actor StableDiffusionEngine: ImportingImageGenerationEngine, UpscalingImageEngin
     /// and never count as a model that can create.
     static let upscalerCatalog: [ManagedModelPackage] = {
         func package(id: String, name: String, label: String, detail: String, files: [String],
-                     method: ImageUpscaler.Method, minimumGibibytes: Int) -> ManagedModelPackage {
+                     method: ImageUpscaler.Method, minimumGibibytes: Int, credit: String, license: String) -> ManagedModelPackage {
             let carrier = ImageModel(id: id, name: name, referenceMode: .none, steps: 0, guidance: 0, shift: 0,
                                      sampler: .euler, communityRecommended: false, requiredFiles: files)
             return ManagedModelPackage(model: carrier, label: label, detail: detail,
                                        resources: files.compactMap { file in upscalerResources.first { $0.filename == file } },
                                        upscaler: ImageUpscaler(id: id, name: name, method: method,
-                                                               minimumGibibytes: minimumGibibytes))
+                                                               minimumGibibytes: minimumGibibytes,
+                                                               credit: credit, license: URL(string: license)))
         }
         return [
             package(id: fastUpscalerID, name: "Nomos2 HQ (MoSR)", label: "Ampliación · Rápida",
                     detail: "Amplía ×2 y ×4 en segundos", files: [fastUpscalerWeights],
-                    method: .tiled(nativeFactor: 4), minimumGibibytes: 8),
-            package(id: detailUpscalerID, name: "SeedVR2 3B", label: "Ampliación · Máximo detalle",
-                    detail: "Reconstruye textura y detalle fino", files: [detailUpscalerWeights, detailUpscalerVAE],
-                    method: .restoration, minimumGibibytes: 16)
+                    method: .tiled(nativeFactor: 4), minimumGibibytes: 8,
+                    credit: "4xNomos2_hq_mosr de Philip Hofmann · CC BY 4.0",
+                    license: "https://huggingface.co/Phips/4xNomos2_hq_mosr"),
+            package(id: detailUpscalerID, name: "SeedVR2 3B", label: "Restauración · Máximo detalle",
+                    detail: "Recupera nitidez y detalle en fotos de baja calidad", files: [detailUpscalerWeights, detailUpscalerVAE],
+                    method: .restoration, minimumGibibytes: 16,
+                    credit: "SeedVR2 de ByteDance Seed · Apache 2.0",
+                    license: "https://huggingface.co/ByteDance-Seed/SeedVR2-3B")
         ]
     }()
 
@@ -226,6 +232,7 @@ actor StableDiffusionEngine: ImportingImageGenerationEngine, UpscalingImageEngin
             try await models.verifyReady(package)
             components = ["--diffusion-model", models.file(weights).path, "--llm", models.file(Self.encoder).path,
                           "--vae", models.file(Self.vae).path, "--flow-shift", String(options.shift)]
+                + Self.stepCacheArguments(steps: options.steps, baseSteps: package.model.steps)
         } else {
             try await models.ensureIdle()
             let file = try imports.readyFile(id: options.modelID)
@@ -276,9 +283,10 @@ actor StableDiffusionEngine: ImportingImageGenerationEngine, UpscalingImageEngin
 
     private func enlarge(_ request: CreationRequest, source: URL,
                          continuation: AsyncThrowingStream<GenerationEvent, Error>.Continuation) async throws {
-        guard let upscale = request.upscale, upscale.factor > 1,
-              let package = Self.upscalerCatalog.first(where: { $0.id == upscale.modelID }),
-              let upscaler = package.upscaler else { throw StudioError.noUpscaler }
+        guard let upscale = request.upscale,
+              let package = Self.upscalerCatalog.first(where: { $0.id == upscale.modelID }) else {
+            throw StudioError.noUpscaler
+        }
         try await models.verifyReady(package)
         guard FileManager.default.fileExists(atPath: source.path) else { throw StudioError.missingImage }
 
@@ -287,34 +295,93 @@ actor StableDiffusionEngine: ImportingImageGenerationEngine, UpscalingImageEngin
         defer { try? FileManager.default.removeItem(at: workspace) }
         let input = workspace.appending(path: "source.png")
         let output = workspace.appending(path: "result.png")
-        continuation.yield(.progress("Preparando la imagen", fraction: nil))
         let width = Int(request.options.width), height = Int(request.options.height)
-        do {
-            // Scoped so the full-size source is released before the helper needs the memory.
-            let original = try ImageFiles.standardRGB(ImageFiles.image(at: source))
-            guard original.width * upscale.factor == width, original.height * upscale.factor == height else {
+
+        if upscale.preset == .restore4K {
+            guard upscale.modelID == Self.detailUpscalerID, let reference = request.reference,
+                  let plan = ImageUpscaler.Restoration4KPlan(asset: reference.asset),
+                  plan.output.width == width, plan.output.height == height,
+                  upscale.factor == plan.restorationFactor,
+                  let fast = Self.upscalerCatalog.first(where: { $0.id == Self.fastUpscalerID }) else {
                 throw StudioError.invalidImage
             }
-            try DurableFile.write(ImageFiles.encode(original), to: input, temporaryPrefix: ".source")
+            try await models.verifyReady(fast)
+            try Task.checkCancellation()
+            continuation.yield(.progress("1 de 2 · Preparando la foto", fraction: nil))
+            do {
+                let thumbnail = try ImageFiles.image(at: source, maxPixel: max(plan.input.width, plan.input.height))
+                let photo = try ImageFiles.resized(thumbnail, width: plan.input.width, height: plan.input.height)
+                try DurableFile.write(ImageFiles.encode(photo), to: input, temporaryPrefix: ".source")
+                if let preview = try? ImageFiles.image(at: input, maxPixel: 256) { continuation.yield(.preview(preview)) }
+            }
+            let restored = workspace.appending(path: "restored.png")
+            try await runUpscalePass(package, factor: plan.restorationFactor, seed: request.options.seed,
+                                     input: input, output: restored, stage: .restore,
+                                     outputEdge: max(plan.input.width, plan.input.height) * plan.restorationFactor,
+                                     continuation: continuation)
+            // Reuse the helper's output directly. Only one child process and one set of
+            // Metal weights are resident at a time.
+            let restoredShortEdge = min(plan.input.width, plan.input.height) * plan.restorationFactor
+            let tileSize = Self.restoration4KTileSize(chipName: Self.runtimeHardware.chipName,
+                                                      restoredShortEdge: restoredShortEdge)
+            try await runUpscalePass(fast, factor: ImageUpscaler.Restoration4KPlan.enlargementFactor,
+                                     seed: request.options.seed, input: restored, output: output,
+                                     stage: .enlarge, tileSize: tileSize, continuation: continuation)
+        } else {
+            guard upscale.factor > 1 else { throw StudioError.invalidImage }
+            continuation.yield(.progress("Preparando la imagen", fraction: nil))
+            do {
+                let original = try ImageFiles.standardRGB(ImageFiles.image(at: source))
+                guard original.width * upscale.factor == width, original.height * upscale.factor == height else {
+                    throw StudioError.invalidImage
+                }
+                try DurableFile.write(ImageFiles.encode(original), to: input, temporaryPrefix: ".source")
+            }
+            if let colors = try? ImageFiles.image(at: source, maxPixel: 256) { continuation.yield(.preview(colors)) }
+            try await runUpscalePass(package, factor: upscale.factor, seed: request.options.seed, input: input,
+                                     output: output, outputEdge: max(width, height), continuation: continuation)
         }
-        // The canvas takes its colors from the source while the helper works.
-        if let colors = try? ImageFiles.image(at: source, maxPixel: 256) { continuation.yield(.preview(colors)) }
 
-        let files = package.model.requiredFiles.map { models.file($0).path }
-        let arguments = Self.upscaleArguments(method: upscaler.method, files: files, factor: upscale.factor,
-                                              seed: request.options.seed, input: input, output: output)
-        let progress = Mutex(UpscaleProgress())
-        continuation.yield(.progress("Cargando el modelo", fraction: nil))
-        try await Self.supervise(executable: executable, arguments: arguments, stallLimit: Self.upscaleStallLimit) { line in
-            guard let status = progress.withLock({ $0.status(for: line) }) else { return }
-            continuation.yield(.progress(status.label, fraction: status.fraction))
-        }
-        try Task.checkCancellation()
-        guard FileManager.default.fileExists(atPath: output.path) else { throw StudioError.noOutput }
         let enlarged = try ImageFiles.image(at: output)
-        guard enlarged.width >= width, enlarged.height >= height else { throw StudioError.noOutput }
-        // A fixed-scale model overshoots a smaller factor. Resampling down keeps its detail.
+        // Rounded intermediate dimensions can differ by a few pixels in the 4K preset.
+        if upscale.preset == nil, enlarged.width < width || enlarged.height < height {
+            throw StudioError.noOutput
+        }
         continuation.yield(.image(try ImageFiles.resized(enlarged, width: width, height: height)))
+    }
+
+    private func runUpscalePass(_ package: ManagedModelPackage, factor: Int, seed: UInt32, input: URL, output: URL,
+                                stage: UpscaleProgress.Stage? = nil, outputEdge: Int? = nil, tileSize: Int = 512,
+                                continuation: AsyncThrowingStream<GenerationEvent, Error>.Continuation) async throws {
+        try Task.checkCancellation()
+        guard let method = package.upscaler?.method else { throw StudioError.noUpscaler }
+        let files = package.model.requiredFiles.map { models.file($0).path }
+        let arguments = Self.upscaleArguments(method: method, files: files, factor: factor,
+                                              seed: seed, input: input, output: output, tileSize: tileSize)
+        let acceleration = method == .restoration ? Self.restorationAccelerationArguments(
+            chipName: Self.runtimeHardware.chipName, outputEdge: outputEdge
+        ) : []
+
+        func execute(_ arguments: [String]) async throws {
+            let progress = Mutex(UpscaleProgress(restoration: method == .restoration))
+            continuation.yield(.progress(stage?.label(for: "Cargando el modelo") ?? "Cargando el modelo", fraction: nil))
+            try await Self.supervise(executable: executable, arguments: arguments, stallLimit: Self.upscaleStallLimit) { line in
+                guard let status = progress.withLock({ $0.status(for: line) }) else { return }
+                continuation.yield(.progress(stage?.label(for: status.label) ?? status.label, fraction: status.fraction))
+            }
+            try Task.checkCancellation()
+            guard FileManager.default.fileExists(atPath: output.path) else { throw StudioError.noOutput }
+        }
+
+        do {
+            try await execute(arguments + acceleration)
+        } catch StudioError.insufficientMemory where !acceleration.isEmpty {
+            try Task.checkCancellation()
+            if FileManager.default.fileExists(atPath: output.path) {
+                try FileManager.default.removeItem(at: output)
+            }
+            try await execute(arguments)
+        }
     }
 
     /// Runs the helper until it exits, fails or stops printing for `stallLimit`.
@@ -340,6 +407,15 @@ actor StableDiffusionEngine: ImportingImageGenerationEngine, UpscalingImageEngin
         }
     }
 
+    /// EasyCache reuses the FLUX transformer output on steps where it barely changes.
+    /// On the MacBook Air M5 (16 GB, 512 px, 16 steps, 1 December 2026) it skipped 6 of 16
+    /// steps when creating (90.7 s → 63.3 s) and 8 of 16 when editing (282.7 s → 116.3 s),
+    /// with no visible difference in the images. Detalle asks for every step, so it runs them all.
+    /// Only for DiT models: imported SD checkpoints are UNet and keep their default path.
+    static func stepCacheArguments(steps: Int32, baseSteps: Int32) -> [String] {
+        steps <= baseSteps ? ["--cache-mode", "easycache"] : []
+    }
+
     static func generationArguments(options: GenerationOptions, components: [String], prompt: URL, output: URL,
                                     previews: URL, reference: URL?) -> [String] {
         var arguments = components + [
@@ -353,9 +429,22 @@ actor StableDiffusionEngine: ImportingImageGenerationEngine, UpscalingImageEngin
         return arguments
     }
 
+    /// Benchmarked against the default Metal path on M5. Leave larger VAE workloads
+    /// and other chip generations on the runtime's automatic setting.
+    static func restorationAccelerationArguments(chipName: String?, outputEdge: Int?) -> [String] {
+        guard chipName?.hasPrefix("Apple M5") == true, let outputEdge, (1...960).contains(outputEdge) else { return [] }
+        return ["--conv-direct", "auto,vae=on"]
+    }
+
+    static func restoration4KTileSize(chipName: String?, restoredShortEdge: Int) -> Int {
+        // A 16:9 4K preset starts this pass at 960 × 540. Allow for the overlap
+        // and avoid splitting the short axis when the 640 px tile covers it.
+        chipName?.hasPrefix("Apple M5") == true && (513...576).contains(restoredShortEdge) ? 640 : 512
+    }
+
     /// `files` follows the package's `requiredFiles`: the weights, then the VAE when there is one.
     static func upscaleArguments(method: ImageUpscaler.Method, files: [String], factor: Int, seed: UInt32,
-                                 input: URL, output: URL) -> [String] {
+                                 input: URL, output: URL, tileSize: Int = 512) -> [String] {
         var arguments: [String]
         switch method {
         case .tiled(let nativeFactor):
@@ -365,7 +454,8 @@ actor StableDiffusionEngine: ImportingImageGenerationEngine, UpscalingImageEngin
                 reach *= max(2, nativeFactor)
                 passes += 1
             }
-            arguments = ["-M", "upscale", "--upscale-model", files.first ?? "", "--upscale-repeats", String(passes)]
+            arguments = ["-M", "upscale", "--upscale-model", files.first ?? "", "--upscale-repeats", String(passes),
+                         "--upscale-tile-size", String(tileSize)]
         case .restoration:
             arguments = ["-M", "vid_upscale", "--diffusion-model", files.first ?? "", "--vae", files.last ?? "",
                          "--upscale-factor", String(factor), "--seed", String(seed)]
@@ -414,12 +504,39 @@ actor StableDiffusionEngine: ImportingImageGenerationEngine, UpscalingImageEngin
 /// Turns the helper's upscaling output into one rising fraction. A run can print several
 /// progress bars in a row (one per pass or stage); each restart moves on to the next share.
 struct UpscaleProgress: Sendable {
+    enum Stage: Sendable {
+        case restore
+        case enlarge
+
+        func label(for detail: String) -> String {
+            switch self {
+            case .restore:
+                "1 de 2 · \(detail == "Revelando la imagen" ? "Reconstruyendo la foto" : detail)"
+            case .enlarge:
+                "2 de 2 · Ampliando a 4K"
+            }
+        }
+    }
+
     private var stage = 0
     private var last = 0.0
     /// How many bars the run is expected to print. Later bars keep the final share.
     var stages = 1
 
+    /// SeedVR2 prints no progress bar. It loads each part when its phase starts: the VAE
+    /// encoder, the restoration model, then the VAE decoder. Those lines name the phase.
+    var restoration = false
+    private var loads = 0
+    static let restorationStages = ["Leyendo la foto", "Restaurando el detalle", "Revelando la imagen"]
+
+    init(restoration: Bool = false) { self.restoration = restoration }
+
     mutating func status(for line: String) -> (label: String, fraction: Double?)? {
+        if restoration {
+            guard line.hasPrefix("[I] loading tensors completed") else { return nil }
+            loads += 1
+            return (Self.restorationStages[min(loads, Self.restorationStages.count) - 1], nil)
+        }
         guard let counts = StableDiffusionEngine.barCounts(line) else { return nil }
         let fraction = min(1, Double(counts.done) / Double(counts.total))
         if fraction + 0.001 < last { stage += 1 }

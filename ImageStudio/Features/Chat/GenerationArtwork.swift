@@ -7,11 +7,13 @@ struct GenerationArtwork<Actions: View>: View {
     let prompt: String
     let startedAt: Date
     let finishedAt: Date?
+    let showsStillPreview: Bool
     let job: StudioModel.ActiveGeneration?
     let open: () -> Void
     let actions: Actions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.displayScale) private var displayScale
     @State private var revealed: Bool
     @State private var loaded = false
     @State private var loadFailed = false
@@ -22,16 +24,18 @@ struct GenerationArtwork<Actions: View>: View {
     @State private var sampling = SamplingRamp()
     @State private var finalWash: CGImage?
 
-    private var usesWatercolor: Bool { WatercolorPreview.available }
+    private var usesWatercolor: Bool { !showsStillPreview && WatercolorPreview.available }
 
     init(ratio: CGFloat, maximumEdge: CGFloat, url: URL?, prompt: String, startedAt: Date, finishedAt: Date?,
-         job: StudioModel.ActiveGeneration?, open: @escaping () -> Void, @ViewBuilder actions: () -> Actions) {
+         showsStillPreview: Bool, job: StudioModel.ActiveGeneration?, open: @escaping () -> Void,
+         @ViewBuilder actions: () -> Actions) {
         self.ratio = ratio
         self.maximumEdge = maximumEdge
         self.url = url
         self.prompt = prompt
         self.startedAt = startedAt
         self.finishedAt = finishedAt
+        self.showsStillPreview = showsStillPreview
         self.job = job
         self.open = open
         self.actions = actions()
@@ -50,7 +54,10 @@ struct GenerationArtwork<Actions: View>: View {
                 .overlay {
                     if let url {
                         Button(action: open) {
-                            StoredImage(url: url, maxPixel: nil, label: nil, onLoadFinished: reveal)
+                            // Decode only the pixels the frame can show. An enlarged result can reach
+                            // 8192 px (256 MB decoded), and the reveal uploads it as a Metal texture.
+                            StoredImage(url: url, maxPixel: Int((maximumEdge * displayScale).rounded(.up)),
+                                        label: nil, onLoadFinished: reveal)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 .contentShape(.rect)
                         }
@@ -70,7 +77,7 @@ struct GenerationArtwork<Actions: View>: View {
                         .disabled(!loaded || !revealed)
                         .allowsHitTesting(loaded && revealed)
                         .accessibilityHidden(!loaded || !revealed)
-                        .accessibilityLabel("Ampliar imagen generada")
+                        .accessibilityLabel("Abrir imagen generada")
                         .accessibilityHint(String(prompt.prefix(140)))
                     }
                     if !revealed {
@@ -83,18 +90,18 @@ struct GenerationArtwork<Actions: View>: View {
             if url != nil && ((revealed && loaded) || loadFailed) {
                 completedFooter
             } else {
-                if usesWatercolor { watercolorStatus } else { status }
+                if usesWatercolor || showsStillPreview { inlineStatus } else { status }
             }
         }
-        .frame(maxWidth: min(maximumEdge, maximumEdge * ratio), alignment: .leading)
+        .frame(maxWidth: min(maximumEdge, max(280, maximumEdge * ratio)), alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .onScrollVisibilityChange(threshold: 0.05) { isVisible = $0 }
         .onChange(of: job?.preview, initial: true) { _, frame in
-            guard !usesWatercolor, let frame else { return }
+            guard !showsStillPreview, !usesWatercolor, let frame else { return }
             colors.transition(to: frame, at: .now)
         }
         .onChange(of: job?.progress, initial: true) { _, fraction in
-            guard !usesWatercolor, let fraction, fraction.isFinite else { return }
+            guard !showsStillPreview, !usesWatercolor, let fraction, fraction.isFinite else { return }
             sampling = sampling.advancing(to: min(1, max(0, fraction)), at: .now)
         }
         .onChange(of: animate) { _, active in
@@ -110,10 +117,22 @@ struct GenerationArtwork<Actions: View>: View {
         }
     }
 
-    private var animate: Bool { !reduceMotion && isVisible && scenePhase == .active }
+    private var animate: Bool { !showsStillPreview && !reduceMotion && isVisible && scenePhase == .active }
 
     @ViewBuilder private var workingArtwork: some View {
-        if usesWatercolor {
+        if showsStillPreview {
+            RoundedRectangle(cornerRadius: StudioMetrics.corner)
+                .fill(StudioPalette.surface)
+                .overlay {
+                    if let preview = job?.preview {
+                        Image(decorative: preview, scale: 1)
+                            .resizable()
+                            .scaledToFit()
+                            .opacity(0.72)
+                    }
+                }
+                .clipShape(.rect(cornerRadius: StudioMetrics.corner))
+        } else if usesWatercolor {
             WatercolorPreview(preview: job?.preview, final: finalWash, progress: job?.progress, startedAt: startedAt,
                               finishBegan: finishBegan, animates: animate, reduceMotion: reduceMotion)
                 .clipShape(.rect(cornerRadius: StudioMetrics.corner))
@@ -136,10 +155,9 @@ struct GenerationArtwork<Actions: View>: View {
                 Spacer(minLength: 0)
                 actions.fixedSize()
             }
-            HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 completionSummary
-                Spacer(minLength: 0)
-                actions.labelStyle(.iconOnly).fixedSize()
+                actions.fixedSize()
             }
             VStack(alignment: .leading, spacing: 6) {
                 completionSummary
@@ -171,7 +189,7 @@ struct GenerationArtwork<Actions: View>: View {
         .accessibilityIdentifier("generationStatus")
     }
 
-    private var watercolorStatus: some View {
+    private var inlineStatus: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             TimelineView(.periodic(from: startedAt, by: 1)) { tick in
                 let seconds = max(0, Int((finishedAt ?? tick.date).timeIntervalSince(startedAt)))

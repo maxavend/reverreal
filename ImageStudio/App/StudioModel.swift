@@ -38,7 +38,7 @@ final class StudioModel {
     var hubQuery = ""
     private(set) var hubSubmittedQuery = ""
     var hubRecommendations: [HubRecommendation] {
-        HubRecommendation.ranked(for: hardware, freeDisk: hubFreeDisk, inventory: managedModels,
+        HubRecommendation.ranked(for: hardware, freeDisk: hubFreeDisk, inventory: generationModels,
                                  memoryConstrained: memoryPressure.contains(.warning) || memoryPressure.contains(.critical))
     }
     private(set) var hubResults: [HubRepository] = []
@@ -124,6 +124,10 @@ final class StudioModel {
         edgeOverride = [512, 768, 1024].contains(savedEdge) ? Int32(savedEdge) : nil
         useExactText = preferences.bool(forKey: "exactText")
     }
+
+    /// Asks the window to show the model manager, for example from an upscale menu
+    /// whose model is not installed yet.
+    var showsModels = false
 
     var engineBusy: Bool { active != nil || testingModelID != nil }
     var isInstallingModel: Bool { preparationTask != nil || hubInstalling }
@@ -349,6 +353,12 @@ final class StudioModel {
     }
 
     func managedAssessment(for status: ManagedModelStatus) -> HubAssessment {
+        if let upscaler = status.package.upscaler {
+            let disk = !status.installed && status.downloadBytes > 0
+                && hubFreeDisk.map { $0 < status.downloadBytes + 300_000_000 } == true
+            if disk { return HubAssessment(summary: "Espacio insuficiente para preparar los archivos pendientes.", canDownload: false) }
+            return HubAssessment(summary: upscaler.guidance(for: hardware), canDownload: upscaler.isSupported(on: hardware))
+        }
         guard hardware.appleSilicon else {
             return HubAssessment(summary: "Este motor necesita un Mac con Apple Silicon.", canDownload: false)
         }
@@ -601,6 +611,124 @@ final class StudioModel {
         generationTask = Task { await run(request, id: id, in: conversationID) }
     }
 
+    // MARK: Enlarge and restore
+
+    var canUpscale: Bool { engine is any UpscalingImageEngine }
+
+    /// Upscalers in catalog order: the fast one first, then restoration.
+    var upscalers: [ManagedModelStatus] { managedModels.filter { $0.package.upscaler != nil } }
+
+    /// Generation models only, for the lists that choose what creates an image.
+    var generationModels: [ManagedModelStatus] { managedModels.filter { $0.package.upscaler == nil } }
+
+    nonisolated static func upscaleTitle(for upscaler: ImageUpscaler, factor: Int) -> String {
+        switch upscaler.method {
+        case .tiled: "Ampliar ×\(factor)"
+        case .restoration: "Restaurar y ampliar ×\(factor)"
+        }
+    }
+
+    /// Why `asset` cannot be enlarged by `factor` with `status`, or nil when it can.
+    func upscaleBlocker(_ asset: ImageAsset, status: ManagedModelStatus, factor: Int) -> String? {
+        guard let upscaler = status.package.upscaler else { return StudioError.noUpscaler.localizedDescription }
+        guard upscaler.isSupported(on: hardware) else { return upscaler.guidance(for: hardware) }
+        let size = ImageUpscaler.outputSize(of: asset, factor: factor)
+        let limit = upscaler.maximumOutputEdge(for: hardware)
+        if max(size.width, size.height) > limit {
+            return "El resultado tendría \(size.width) × \(size.height) px. En este Mac el límite es \(limit) px por lado."
+        }
+        return nil
+    }
+
+    var restoration4KModels: [ManagedModelStatus] {
+        let ids = [StableDiffusionEngine.detailUpscalerID, StableDiffusionEngine.fastUpscalerID]
+        return ids.compactMap { id in upscalers.first { $0.id == id } }
+    }
+
+    var restoration4KBlocker: String? {
+        let statuses = restoration4KModels
+        guard statuses.count == 2 else { return "SeedVR2 y Nomos2 deben estar disponibles en Modelos." }
+        for status in statuses {
+            guard let upscaler = status.package.upscaler else { return StudioError.noUpscaler.localizedDescription }
+            if !upscaler.isSupported(on: hardware) { return upscaler.guidance(for: hardware) }
+        }
+        if statuses.contains(where: { !$0.installed }) { return "Prepara SeedVR2 y Nomos2 en Modelos." }
+        return nil
+    }
+
+    /// The conversation and reference to use when enlarging an image shown outside its turn,
+    /// such as in the viewer or the gallery.
+    func upscaleSource(for asset: ImageAsset) -> (conversation: UUID, reference: ImageReference)? {
+        for conversation in conversations {
+            if let turn = conversation.turns.first(where: { $0.result?.id == asset.id }) {
+                return (conversation.id, ImageReference(asset: asset, sourceTurnID: turn.id))
+            }
+        }
+        for conversation in conversations {
+            if let reference = conversation.turns.lazy.compactMap(\.request.reference).first(where: { $0.asset.id == asset.id }) {
+                return (conversation.id, reference)
+            }
+        }
+        for (conversation, reference) in draftReferences where reference.asset.id == asset.id {
+            return (conversation, reference)
+        }
+        return nil
+    }
+
+    /// Adds a turn that enlarges `reference` with an installed upscaler.
+    func upscale(_ reference: ImageReference, in conversation: UUID, modelID: String, factor: Int) {
+        guard canUpscale, canChangeModels, !isChangingReference, ImageUpscaler.factors.contains(factor),
+              conversations.contains(where: { $0.id == conversation }) else { return }
+        guard let status = upscalers.first(where: { $0.id == modelID }), status.installed,
+              let upscaler = status.package.upscaler else {
+            message = StudioError.noUpscaler.localizedDescription
+            return
+        }
+        if let blocker = upscaleBlocker(reference.asset, status: status, factor: factor) {
+            message = blocker
+            return
+        }
+        let size = ImageUpscaler.outputSize(of: reference.asset, factor: factor)
+        beginUpscale(reference, in: conversation, size: size, title: Self.upscaleTitle(for: upscaler, factor: factor),
+                     upscale: UpscaleOptions(modelID: modelID, factor: factor))
+    }
+
+    func restore4K(_ reference: ImageReference, in conversation: UUID) {
+        guard canUpscale, canChangeModels, !isChangingReference,
+              conversations.contains(where: { $0.id == conversation }),
+              let plan = ImageUpscaler.Restoration4KPlan(asset: reference.asset) else { return }
+        if let blocker = restoration4KBlocker {
+            message = blocker
+            return
+        }
+        beginUpscale(reference, in: conversation, size: plan.output, title: UpscaleOptions.Preset.restore4KTitle,
+                     upscale: UpscaleOptions(modelID: StableDiffusionEngine.detailUpscalerID,
+                                             factor: plan.restorationFactor, preset: .restore4K))
+    }
+
+    private func beginUpscale(_ reference: ImageReference, in conversation: UUID, size: (width: Int, height: Int),
+                              title: String, upscale: UpscaleOptions) {
+        let options = GenerationOptions(modelID: upscale.modelID, width: Int32(size.width), height: Int32(size.height),
+                                        steps: 0, guidance: 0, shift: 0, sampler: .euler, seed: nextSeed(),
+                                        strength: 1, style: .general)
+        let request = CreationRequest(originalPrompt: title, preparedPrompt: title, reference: reference,
+                                      referenceMode: .none, options: options, upscale: upscale)
+        let id = UUID()
+        let label = upscale.preset == .restore4K ? "1 de 2 · Preparando la foto" : "Preparando la imagen"
+        active = ActiveGeneration(id: id, conversation: conversation, label: label)
+        generationTask = Task { await run(request, id: id, in: conversation) }
+    }
+
+    /// Repeats a failed or cancelled enlargement with the same settings.
+    func retryUpscale(_ turn: Turn, in conversation: UUID) {
+        guard let options = turn.request.upscale, let reference = turn.request.reference else { return }
+        if options.preset == .restore4K {
+            restore4K(reference, in: conversation)
+        } else {
+            upscale(reference, in: conversation, modelID: options.modelID, factor: options.factor)
+        }
+    }
+
     func cancel() {
         guard active?.canCancel == true else { return }
         active?.label = "Cancelando la generación"
@@ -642,7 +770,10 @@ final class StudioModel {
             let updated = try await store.begin(request, id: id, in: conversation)
             update(updated)
             if draft(for: conversation) == request.originalPrompt { setDraft("", for: conversation) }
-            if draftReferences[conversation] == request.reference, !isChangingReference,
+            // Enlarging a chat image leaves an edit in progress alone. A photo attached
+            // from disk is consumed by the enlargement, as it is by an edit.
+            let consumesDraft = request.upscale == nil || request.reference?.sourceTurnID == nil
+            if consumesDraft, draftReferences[conversation] == request.reference, !isChangingReference,
                request.reference != nil {
                 isChangingReference = true
                 do {
@@ -659,12 +790,21 @@ final class StudioModel {
 
         do {
             try Task.checkCancellation()
-            let image: CGImage?
-            if let reference = request.reference {
-                image = try await store.referenceImage(reference, options: request.options, mode: request.referenceMode)
-            } else { image = nil }
-            try Task.checkCancellation()
-            let events = try await engine.generate(id: id, request: request, reference: image)
+            let events: AsyncThrowingStream<GenerationEvent, Error>
+            if request.upscale != nil {
+                // The upscaler reads the full-resolution file itself, without the generation fit.
+                guard let upscaler = engine as? any UpscalingImageEngine, let reference = request.reference else {
+                    throw StudioError.noUpscaler
+                }
+                events = try await upscaler.upscale(id: id, request: request, source: store.url(for: reference.asset.id))
+            } else {
+                let image: CGImage?
+                if let reference = request.reference {
+                    image = try await store.referenceImage(reference, options: request.options, mode: request.referenceMode)
+                } else { image = nil }
+                try Task.checkCancellation()
+                events = try await engine.generate(id: id, request: request, reference: image)
+            }
             var output: CGImage?
             var timing: MetalGenerationTiming?
             var firstPreviewSeconds: Double?
@@ -705,7 +845,7 @@ final class StudioModel {
             if let studioError = error as? StudioError {
                 switch studioError {
                 case .disconnected, .authentication: connection = .unavailable(studioError.localizedDescription)
-                case .missingModel:
+                case .missingModel where request.upscale == nil:
                     connection = .needsModel
                     models = []
                 default: break

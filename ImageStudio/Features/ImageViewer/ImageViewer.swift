@@ -61,6 +61,13 @@ struct ImageViewer: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             StudioSheetHeader(title: "Vista previa", closeLabel: "Cerrar", dismiss: { dismiss() }) {
+                if studio.canUpscale, let source = studio.upscaleSource(for: asset) {
+                    // Close the viewer first so the enlargement's progress is visible in the chat.
+                    UpscaleMenu(studio: studio, reference: source.reference, conversation: source.conversation) {
+                        studio.selectedID = source.conversation
+                        dismiss()
+                    }
+                }
                 Menu("Exportar", systemImage: "square.and.arrow.up") {
                     Button("Guardar como PNG…") { exportImage(asset, studio: studio, format: .png) }
                     Button("Guardar como JPEG…") { exportImage(asset, studio: studio, format: .jpeg) }

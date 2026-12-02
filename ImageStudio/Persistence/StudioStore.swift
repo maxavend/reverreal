@@ -137,8 +137,9 @@ actor StudioStore {
         if state.conversations[index].turns.isEmpty, state.conversations[index].title == "Nueva conversación" {
             // A conversation that starts by enlarging a photo is named after the photo.
             var basis = request.originalPrompt
-            if request.upscale != nil, let reference = request.reference, reference.sourceTurnID == nil {
-                basis = "Ampliación de " + URL(filePath: reference.asset.name).deletingPathExtension().lastPathComponent
+            if let upscale = request.upscale, let reference = request.reference, reference.sourceTurnID == nil {
+                let name = URL(filePath: reference.asset.name).deletingPathExtension().lastPathComponent
+                basis = upscale.preset == .restore4K ? "Restauración 4K de \(name)" : "Ampliación de \(name)"
             }
             let words = basis.split(whereSeparator: \.isWhitespace).joined(separator: " ")
             state.conversations[index].title = words.count > 50 ? String(words.prefix(49)) + "…" : words
@@ -154,8 +155,10 @@ actor StudioStore {
         var state = try snapshot()
         let index = try Self.index(conversation, in: state)
         let turn = try Self.turnIndex(id, in: state.conversations[index])
-        let enlarged = state.conversations[index].turns[turn].request.upscale != nil
-        let asset = try publish(image, id: id, name: enlarged ? "Imagen ampliada" : "Imagen generada")
+        let upscale = state.conversations[index].turns[turn].request.upscale
+        let name = upscale?.preset == .restore4K ? "Imagen restaurada a 4K"
+            : (upscale != nil ? "Imagen ampliada" : "Imagen generada")
+        let asset = try publish(image, id: id, name: name)
         state.conversations[index].turns[turn].metalTiming = metalTiming
         state.conversations[index].turns[turn].firstPreviewSeconds = firstPreviewSeconds
         state.conversations[index].turns[turn].result = asset

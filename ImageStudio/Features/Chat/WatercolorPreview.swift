@@ -98,6 +98,10 @@ final class WatercolorSurface: MTKView {
             lastImage = image
             if firstFrameTime == nil { firstFrameTime = now }
         }
+        // The model samples on this same GPU for minutes. The pigment drifts slowly, so 30 fps
+        // looks the same while it waits and leaves the GPU and the heat budget to inference.
+        // The short reveal returns to the full rate.
+        preferredFramesPerSecond = finishBegan == nil ? 30 : 60
         isPaused = !animates
         if isPaused { draw() }
     }

@@ -17,25 +17,32 @@ struct ManagedModelsSection: View {
                     HubBrowserButton(studio: studio)
                 }
             }
-            VStack(alignment: .leading, spacing: 0) {
-                if studio.managedModels.isEmpty {
+            let generation = studio.generationModels
+            group {
+                if generation.isEmpty {
                     VStack(alignment: .leading, spacing: 8) { ManagedSetupView(studio: studio, showsHub: false) }
                         .padding(.vertical, 14)
                 } else {
-                    ForEach(studio.managedModels) { status in
-                        if status.id != studio.managedModels.first?.id {
-                            Rectangle().fill(StudioPalette.divider).frame(height: 1)
-                                .accessibilityHidden(true)
-                        }
-                        row(status)
-                    }
+                    rows(generation)
                 }
             }
-            .padding(.horizontal, groupsRows ? 14 : 0)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(groupsRows ? StudioPalette.surface : Color.clear, in: .rect(cornerRadius: StudioMetrics.corner))
             if !groupsRows {
                 HubBrowserButton(studio: studio)
+            }
+            let upscalers = studio.upscalers
+            if !upscalers.isEmpty {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Ampliación y restauración")
+                        .font(.headline)
+                        .foregroundStyle(StudioPalette.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Usa Mejorar en una imagen del chat o una foto adjunta.")
+                        .font(.caption)
+                        .foregroundStyle(StudioPalette.mutedInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, 6)
+                group { rows(upscalers) }
             }
         }
         .confirmationDialog("Eliminar modelo", isPresented: Binding(
@@ -47,9 +54,28 @@ struct ManagedModelsSection: View {
         }
     }
 
+    private func group<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 0, content: content)
+            .padding(.horizontal, groupsRows ? 14 : 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(groupsRows ? StudioPalette.surface : Color.clear, in: .rect(cornerRadius: StudioMetrics.corner))
+    }
+
+    private func rows(_ statuses: [ManagedModelStatus]) -> some View {
+        ForEach(statuses) { status in
+            if status.id != statuses.first?.id {
+                Rectangle().fill(StudioPalette.divider).frame(height: 1)
+                    .accessibilityHidden(true)
+            }
+            row(status)
+        }
+    }
+
     private func row(_ status: ManagedModelStatus) -> some View {
         let assessment = studio.managedAssessment(for: status)
-        let space = status.package.isImported ? "\(size(status.totalBytes)) instalados" : "\(size(status.totalBytes)) con archivos compartidos"
+        let enlarges = status.package.upscaler != nil
+        let space = status.package.isImported ? "\(size(status.totalBytes)) instalados"
+            : enlarges ? "\(size(status.totalBytes)) instalados" : "\(size(status.totalBytes)) con archivos compartidos"
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
@@ -59,7 +85,7 @@ struct ManagedModelsSection: View {
                         .lineLimit(2)
                         .truncationMode(.middle)
                         .help(status.package.label)
-                    Text(status.package.isImported ? status.package.detail : status.package.model.referenceMode.creationCapability)
+                    Text(status.package.isImported || enlarges ? status.package.detail : status.package.model.referenceMode.creationCapability)
                         .font(.callout)
                         .foregroundStyle(StudioPalette.mutedInk)
                     Text(status.installed ? space : "\(size(status.missingBytes)) por preparar")
@@ -75,10 +101,16 @@ struct ManagedModelsSection: View {
                 .font(.caption)
                 .foregroundStyle(StudioPalette.mutedInk)
                 .fixedSize(horizontal: false, vertical: true)
+            if let upscaler = status.package.upscaler, let license = upscaler.license {
+                Link(upscaler.credit, destination: license)
+                    .font(.caption)
+                    .help("Abrir la ficha y la licencia del modelo")
+            }
             if studio.installingModelID == status.id, let progress = studio.installation {
                 ModelPreparationProgress(progress: progress, cancel: studio.cancelModelPreparation)
             }
-            if status.installed { modelTest(status) }
+            // The generation test does not apply: an upscaler is tried on a real image from the chat.
+            if status.installed && !enlarges { modelTest(status) }
             if let error = studio.modelError, error.id == status.id {
                 Label(error.reason, systemImage: "exclamationmark.triangle")
                     .font(.caption)
@@ -128,6 +160,11 @@ struct ManagedModelsSection: View {
         } else if studio.installingModelID != status.id {
             if status.package.isImported && !status.installed {
                 HubBrowserButton(studio: studio, compact: true)
+            } else if status.package.upscaler != nil && status.installed {
+                // Upscalers are chosen per image, so there is nothing to put "in use".
+                Label("Instalado", systemImage: "checkmark.circle.fill")
+                    .font(.callout)
+                    .foregroundStyle(StudioPalette.accent)
             } else {
                 ManagedModelChoice(studio: studio, status: status, canDownload: canDownload)
             }

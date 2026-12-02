@@ -2,7 +2,7 @@
 
 Crea y edita imágenes en un chat nativo. Reverreal prepara su modelo, ejecuta la inferencia con Metal y guarda las conversaciones y los resultados en su biblioteca privada.
 
-[Descargar la preliminar para Mac](https://github.com/maxavend/reverreal/releases/download/v0.1.0-preview.3/Reverreal-macOS-arm64.zip) · [Instalación y requisitos](https://reverreal.maxavend.com/#instalar) · [Notas y SHA-256](https://github.com/maxavend/reverreal/releases/tag/v0.1.0-preview.3)
+[Descargar la preliminar para Mac](https://github.com/maxavend/reverreal/releases/download/v0.1.0-preview.4/Reverreal-macOS-arm64.zip) · [Instalación y requisitos](https://reverreal.maxavend.com/#instalar) · [Notas y SHA-256](https://github.com/maxavend/reverreal/releases/tag/v0.1.0-preview.4)
 
 ## Landing de producto
 
@@ -31,6 +31,17 @@ El buscador admite checkpoints completos de **Stable Diffusion 1.x** y **SDXL Ba
 ### Elegir la salida
 
 Pulsa el icono de capas **Presets de generación** junto al botón **+** para elegir Borrador, Estándar o Detalle. Cada calidad ajusta el número de pasos del modelo seleccionado. Puedes cambiar el lado mayor (automático, 512, 768 o 1024 px) y la proporción (1:1, 4:3, 3:4, 16:9 o 9:16). Dentro del panel se muestran las dimensiones y los pasos antes de enviar. Reverreal recuerda tus elecciones. En un Mac con 16 GB el tamaño automático es 512 px.
+
+### Ampliar y restaurar
+
+Usa **Mejorar**, junto a **Editar** debajo de una imagen del chat, para ampliarla o restaurarla. También aparece en el visor y junto a la miniatura al adjuntar o arrastrar una foto al chat. Cada mejora crea un turno nuevo y conserva la imagen original.
+
+- **Ampliar ×2 o ×4** usa Nomos2 HQ (MoSR, 8,6 MB). Trabaja por teselas con poca memoria y llega a 8192 px por lado.
+- **Restaurar y ampliar ×2 o ×4** usa SeedVR2 3B (unos 3,96 GB con su VAE). Quita ruido, desenfoque y artefactos de compresión y reconstruye textura. Procesa la imagen completa en memoria: hasta 2048 px por lado con 16 GB, 3072 px con 24 GB y 4096 px con 48 GB.
+
+**Restaurar a 4K** combina los dos modelos en un turno. SeedVR2 restaura con un lado mayor de 960 px y Nomos2 amplía hasta 3840 px. El menú indica las dimensiones finales antes de empezar. Una foto 16:9 queda en 3840 × 2160 y las demás conservan sus proporciones. El chat muestra la fase de restauración y después el progreso de ampliación por teselas.
+
+Los dos modelos se descargan en **Modelos → Ampliación y restauración**. No reparan daños físicos como rayas o dobleces de una foto escaneada.
 
 ## Compilar y ejecutar
 

@@ -59,6 +59,20 @@ struct RootView: View {
         }
         .navigationSplitViewStyle(.balanced)
         .onChange(of: studio.selectedID) { studio.intent = .automatic }
+        .onChange(of: studio.showsModels) { _, requested in
+            guard requested else { return }
+            studio.showsModels = false
+            // A window presents one sheet at a time: let the gallery close before Modelos opens.
+            if showGallery {
+                showGallery = false
+                Task {
+                    try? await Task.sleep(for: .milliseconds(350))
+                    showSetup = true
+                }
+            } else {
+                showSetup = true
+            }
+        }
         .task { await studio.start() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await studio.refresh() }

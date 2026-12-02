@@ -55,7 +55,8 @@ enum DesignReview {
             replay: arguments.string(forKey: "ReverrealDesignReplay"),
             stop: arguments.string(forKey: "ReverrealDesignReplayStop") ?? "done"
         )
-        let model = StudioModel(store: StudioStore(root: root), preferences: preferences, nextSeed: { 2741 }) { _, _ in engine }
+        let seed = arguments.string(forKey: "ReverrealDesignSeed").flatMap(UInt32.init) ?? 2741
+        let model = StudioModel(store: StudioStore(root: root), preferences: preferences, nextSeed: { seed }) { _, _ in engine }
         studio = model
         return model
     }
@@ -143,6 +144,16 @@ enum DesignReview {
                   let source = studio.conversations.flatMap(\.turns).compactMap(\.result).first else { return }
             let named = ImageAsset(id: source.id, name: step.value, width: source.width, height: source.height)
             await studio.chooseReference(ImageReference(asset: named, sourceTurnID: nil), in: conversation.id)
+        case "restore4K":
+            if let conversation = studio.selected, let reference = studio.reference(for: conversation) {
+                studio.restore4K(reference, in: conversation.id)
+            }
+        case "waitForUpscale":
+            let deadline = ContinuousClock.now.advanced(by: .seconds(900))
+            while let job = studio.active, step.value.isEmpty || !job.label.hasPrefix(step.value) {
+                guard ContinuousClock.now < deadline else { return }
+                try? await Task.sleep(for: .milliseconds(200))
+            }
         case "quality":
             if let value = GenerationQuality(rawValue: step.value) { studio.quality = value }
         case "format":
@@ -424,7 +435,7 @@ extension View {
 /// Reads the real model inventory, never installs or removes anything, and replays a
 /// generation recorded with the same engine: its real low-resolution previews, step by
 /// step, and its saved result.
-private actor DesignEngine: ManagedImageGenerationEngine {
+private actor DesignEngine: UpscalingImageEngine {
     let real: StableDiffusionEngine
     let replays: URL
     let setup: String?
@@ -502,9 +513,16 @@ private actor DesignEngine: ManagedImageGenerationEngine {
         return stream
     }
 
-    func cancel(_ id: UUID) {
+    func upscale(id: UUID, request: CreationRequest, source: URL) async throws
+        -> AsyncThrowingStream<GenerationEvent, Error>
+    {
+        try await real.upscale(id: id, request: request, source: source)
+    }
+
+    func cancel(_ id: UUID) async {
         held.forEach { $0.finish(throwing: CancellationError()) }
         held = []
+        await real.cancel(id)
     }
 
     private static func image(at url: URL) -> CGImage? {

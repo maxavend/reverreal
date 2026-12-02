@@ -132,6 +132,12 @@ struct ComposerView: View {
                     Text(reference.sourceTurnID == nil ? reference.asset.name : "Editando una imagen del chat")
                         .lineLimit(1)
                         .font(.caption)
+                    if studio.canUpscale {
+                        UpscaleMenu(studio: studio, reference: reference, conversation: conversation.id)
+                            .buttonStyle(.borderless)
+                            .controlSize(.small)
+                            .fixedSize()
+                    }
                     Button("Quitar referencia", systemImage: "xmark") {
                         Task { await studio.chooseReference(nil, in: conversation.id) }
                     }
@@ -205,7 +211,8 @@ struct ComposerView: View {
             if urls.count > 1 { studio.message = "Adjunta una imagen por solicitud." }
             return false
         }
-        Task { await studio.attach(url, to: conversation.id) }
+        let id = conversation.id
+        Task { await studio.attach(url, to: id) }
         return true
     }
 

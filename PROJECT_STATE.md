@@ -1,6 +1,6 @@
 # Estado de Reverreal
 
-30 de noviembre de 2026 · macOS 27 · MacBook Air M5 de 16 GB · Xcode 27.2.
+2 de diciembre de 2026 · macOS 27 · MacBook Air M5 de 16 GB · Xcode 27.2.
 
 ## Distribución pública
 
@@ -9,6 +9,8 @@ La [primera preliminar para Apple silicon](https://github.com/maxavend/reverreal
 La segunda preliminar, Reverreal 0.1.0 (12), habilita el efecto acuarela durante la generación y la edición. Usa partículas si los shaders de acuarela no están disponibles. [Descarga y notas de la segunda preliminar](https://github.com/maxavend/reverreal/releases/tag/v0.1.0-preview.2).
 
 La tercera preliminar, Reverreal 0.1.0 (13), corrige un cierre al inspeccionar la edición mediante accesibilidad. En el build instalado se verificó una edición de 512 × 512 de principio a fin, incluido el revelado en acuarela y el resultado guardado en el chat. La edición tardó 4 min 27 s. [Descarga y notas de la tercera preliminar](https://github.com/maxavend/reverreal/releases/tag/v0.1.0-preview.3).
+
+La cuarta preliminar, Reverreal 0.1.0 (14), incorpora **Mejorar** en el chat y el visor, Nomos2 para ampliación y SeedVR2 para restauración. **Restaurar a 4K** ejecuta ambos modelos y muestra el avance de las dos etapas. En el MacBook Air M5 de 16 GB, restaurar una foto de 240 × 135 px y guardarla en 3840 × 2160 px tardó 3 min 39 s. [Descarga y notas de la cuarta preliminar](https://github.com/maxavend/reverreal/releases/tag/v0.1.0-preview.4).
 
 La prueba del 24 de noviembre instaló Equilibrado desde una biblioteca vacía, descargó los tres recursos y verificó sus hashes. El motor generó un PNG de 512 × 512 en 69,83 segundos, emitió 16 eventos de muestreo y recuperó el resultado al reabrir el historial. El recorrido completo tardó 15 min 13 s. La suite general pasó con 27 pruebas aprobadas y seis optativas omitidas. La copia extraída del ZIP abrió con Launch Services.
 
@@ -62,6 +64,7 @@ Durante el muestreo, los fotogramas de Metal aportan únicamente el color de las
 
 ## Riesgos y pendientes
 
+- SeedVR2 sigue siendo la etapa más costosa. La ruta 4K acota el trabajo de restauración a 960 px en el lado mayor y delega la ampliación final a Nomos2. La convolución directa está verificada en el M5 a ese tamaño. La prueba aislada con teselas del VAE sigue abierta. [Mediciones de los dos pasos](Docs/RUNTIMES.md#restaurar-a-4k-en-el-macbook-air-m5-de-16-gb-2-de-diciembre-de-2026).
 - El motor autónomo usa GGUF Q4_K. El checkpoint de Draw Things 4-bit S usa su propio formato y queda en la evaluación de MediaGenerationKit.
 - El helper vuelve a cargar el modelo para cada solicitud. Comparar tiempo de edición, temperatura y memoria unificada sostenida antes de ampliar resoluciones.
 - La preparación real usó los tres archivos previamente descargados y validó los SHA-256 dentro de ImageStudio. El instalador de red descargó y verificó el VAE por separado. La descarga completa quedó verificada el 24 de noviembre. Quedan pendientes la revisión manual con VoiceOver, la prueba con espacio agotado real, Developer ID y notarización.

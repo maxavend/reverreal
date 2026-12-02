@@ -124,7 +124,7 @@ struct ChatView: View {
                     .font(.system(.largeTitle, weight: .semibold))
                     .foregroundStyle(StudioPalette.ink)
                     .accessibilityAddTraits(.isHeader)
-                Text("Descríbela con tus palabras o adjunta una imagen para editarla.")
+                Text("Descríbela con tus palabras o adjunta una imagen para editarla, ampliarla o restaurarla.")
                     .foregroundStyle(StudioPalette.mutedInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -208,7 +208,8 @@ private struct TurnView: View {
 
     private func detailPanel(_ isPresented: Binding<Bool>) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Detalles de la generación").font(.headline).accessibilityAddTraits(.isHeader)
+            Text(isUpscale ? "Detalles de la ampliación" : "Detalles de la generación")
+                .font(.headline).accessibilityAddTraits(.isHeader)
             ViewThatFits(in: .vertical) {
                 Text(turn.request.preparedPrompt)
                     .fixedSize(horizontal: false, vertical: true)
@@ -222,12 +223,25 @@ private struct TurnView: View {
             .frame(maxHeight: 140)
             let options = turn.request.options
             VStack(alignment: .leading, spacing: 5) {
-                Text(options.modelID)
-                    .lineLimit(2)
-                    .truncationMode(.middle)
-                    .textSelection(.enabled)
-                Text("\(options.width) × \(options.height) px · \(options.steps) pasos · Semilla \(options.seed)")
-                    .monospacedDigit()
+                if turn.request.upscale?.preset == .restore4K {
+                    Text("SeedVR2 y Nomos2")
+                    Text("\(options.width) × \(options.height) px")
+                        .monospacedDigit()
+                } else if let upscale = turn.request.upscale {
+                    let package = StableDiffusionEngine.upscalerCatalog.first { $0.id == upscale.modelID }
+                    Text(package.map { "\($0.label) · \($0.model.name)" } ?? upscale.modelID)
+                        .lineLimit(2)
+                        .textSelection(.enabled)
+                    Text("×\(upscale.factor) · \(options.width) × \(options.height) px")
+                        .monospacedDigit()
+                } else {
+                    Text(options.modelID)
+                        .lineLimit(2)
+                        .truncationMode(.middle)
+                        .textSelection(.enabled)
+                    Text("\(options.width) × \(options.height) px · \(options.steps) pasos · Semilla \(options.seed)")
+                        .monospacedDigit()
+                }
             }
             .font(.caption)
             .foregroundStyle(StudioPalette.mutedInk)
@@ -273,19 +287,44 @@ private struct TurnView: View {
                 recovery("Resultado pendiente", detail: "Reabre Reverreal para recuperar el estado.")
             }
         case .cancelled:
-            recovery("Generación cancelada", detail: nil)
+            recovery(isRestoration4K ? "Restauración cancelada" : (isUpscale ? "Ampliación cancelada" : "Generación cancelada"),
+                     detail: nil)
         case .interrupted:
-            recovery("Generación interrumpida", detail: turn.detail)
+            recovery(isRestoration4K ? "Restauración interrumpida" : (isUpscale ? "Ampliación interrumpida" : "Generación interrumpida"),
+                     detail: turn.detail)
         case .failed:
-            recovery("No se pudo generar", detail: turn.detail)
+            recovery(isRestoration4K ? "No se pudo restaurar a 4K" : (isUpscale ? "No se pudo ampliar" : "No se pudo generar"),
+                     detail: turn.detail)
         }
     }
+
+    private var isUpscale: Bool { turn.request.upscale != nil }
+    private var isRestoration4K: Bool { turn.request.upscale?.preset == .restore4K }
 
     private func recovery(_ title: String, detail: String?) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Label(title, systemImage: turn.status == .cancelled ? "xmark.circle" : "exclamationmark.circle")
                 .font(.headline)
             if let detail { Text(detail).foregroundStyle(StudioPalette.mutedInk).textSelection(.enabled) }
+            if isUpscale {
+                // The request text is only a label, so putting it back in the editor would
+                // turn it into a prompt. Run the same enlargement again instead.
+                Button("Reintentar", systemImage: "arrow.clockwise") {
+                    studio.retryUpscale(turn, in: conversation)
+                }
+                .controlSize(.small)
+                .disabled(!studio.canChangeModels || studio.isChangingReference)
+                .help("Volver a ejecutar la mejora con los mismos ajustes")
+            } else {
+                restoreButton
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: 430, alignment: .leading)
+        .background(StudioPalette.surface, in: .rect(cornerRadius: StudioMetrics.corner))
+    }
+
+    private var restoreButton: some View {
             Button("Recuperar solicitud", systemImage: "arrow.uturn.backward") {
                 let draft = studio.draft(for: conversation)
                 let reference = studio.draftReferences[conversation]
@@ -303,10 +342,6 @@ private struct TurnView: View {
             } message: {
                 Text("El editor volverá al texto y la referencia de esta solicitud.")
             }
-        }
-        .padding(12)
-        .frame(maxWidth: 430, alignment: .leading)
-        .background(StudioPalette.surface, in: .rect(cornerRadius: StudioMetrics.corner))
     }
 
     private func restoreRequest() {
@@ -322,7 +357,7 @@ private struct TurnView: View {
         let ratio = CGFloat(max(1, width)) / CGFloat(max(1, height))
         return GenerationArtwork(ratio: ratio, maximumEdge: artworkEdge, url: asset.map { studio.store.url(for: $0.id) },
                                  prompt: turn.request.originalPrompt, startedAt: turn.date, finishedAt: turn.finishedAt,
-                                 job: job, open: { preview = asset }) {
+                                 showsStillPreview: isRestoration4K, job: job, open: { preview = asset }) {
             if let asset { resultActions(asset) }
         }
     }
@@ -338,6 +373,10 @@ private struct TurnView: View {
             .disabled(studio.isChangingReference)
             .accessibilityLabel("Editar imagen")
             .help("Crear una nueva versión a partir de esta imagen")
+            if studio.canUpscale {
+                UpscaleMenu(studio: studio, reference: ImageReference(asset: asset, sourceTurnID: turn.id),
+                            conversation: conversation)
+            }
             Button("Exportar", systemImage: "square.and.arrow.up") {
                 exportImage(asset, studio: studio, format: .png)
             }
